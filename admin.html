@@ -1,0 +1,11 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RATHWAY एडमिन</title>
+<style>body{font-family:system-ui,sans-serif;margin:0;background:#f4f6fb}h1{margin:0;padding:14px 16px;background:#0b1f4b;color:#fff;font-size:18px}.c{background:#fff;margin:10px;padding:12px;border-radius:12px;box-shadow:0 1px 3px #0002}button{padding:9px 14px;border:0;border-radius:8px;margin-right:8px;font-size:15px}.y{background:#1a7f37;color:#fff}.n{background:#c0392b;color:#fff}small{color:#666}</style></head>
+<body><h1>RATHWAY ड्राइवर मंज़ूरी</h1><div id="l">लोड हो रहा है…</div>
+<script>
+var K=sessionStorage.getItem("k")||prompt("एडमिन कुंजी (ADMIN_KEY) डालें");if(K)sessionStorage.setItem("k",K);
+function api(m,p){return fetch(p,{method:m,headers:{"x-admin-key":K}}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error);return j})})}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function load(){api("GET","/api/admin/drivers").then(function(d){document.getElementById("l").innerHTML=d.length?d.map(function(x){return '<div class="c"><b>'+esc(x.name)+'</b> · '+esc(x.veh)+' · '+esc(x.num)+'<br><small>फ़ोन '+esc(x.phone)+' · '+(x.approved?'✅ मंज़ूर':'⏳ जाँच बाकी')+'</small><div style="margin-top:8px">'+(x.approved?'':'<button class="y" onclick="act(\''+x.phone+'\',\'approve\')">मंज़ूर करें</button>')+'<button class="n" onclick="act(\''+x.phone+'\',\'reject\')">रोकें</button></div></div>'}).join(""):'<div class="c">अभी कोई ड्राइवर नहीं</div>'}).catch(function(e){sessionStorage.removeItem("k");document.getElementById("l").textContent=e.message+" (पेज दोबारा खोलें)"})}
+function act(p,a){api("POST","/api/admin/drivers/"+p+"/"+a).then(load).catch(function(e){alert(e.message)})}
+load();
+</script></body></html>

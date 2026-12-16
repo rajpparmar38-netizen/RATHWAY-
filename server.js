@@ -1,8 +1,9 @@
 // RATHWAY backend: बिना किसी बाहरी लाइब्रेरी के (Node 18+). डेटा JSON फ़ाइल में।
 const http=require('http'),fs=require('fs'),crypto=require('crypto'),path=require('path');
 const PORT=process.env.PORT||3000,SECRET=process.env.SECRET||'dev-secret-change-me';
-const DEV=process.env.DEV_OTP!=='0',BASE=process.env.BASE_URL||`http://localhost:${PORT}`;
+const DEV=process.env.DEV_OTP==='1',BASE=process.env.BASE_URL||`http://localhost:${PORT}`;
 const DB_FILE=process.env.DB_FILE||path.join(__dirname,'data.json'),CORS=process.env.CORS_ORIGIN||'*';
+const KEYID=process.env.RAZORPAY_KEY_ID,KEYSEC=process.env.RAZORPAY_KEY_SECRET,ADMIN=process.env.ADMIN_KEY||'';
 let db={users:{},bookings:[],nid:1001,locs:{}};
 try{db=JSON.parse(fs.readFileSync(DB_FILE,'utf8'))}catch(e){}
 let dirty=false;const save=()=>{dirty=true};
@@ -14,6 +15,11 @@ const mkToken=p=>{const d=b64(JSON.stringify({p,exp:Date.now()+30*864e5}));retur
 function authPhone(req){const [d,s]=(req.headers.authorization||'').replace('Bearer ','').split('.');
  if(!d||!s||sig(d)!==s)return null;try{const o=JSON.parse(Buffer.from(d,'base64url'));return o.exp>Date.now()?o.p:null}catch(e){return null}}
 
+async function sendOtpSms(phone,code){const e=encodeURIComponent;try{
+ if(process.env.MSG91_AUTHKEY&&process.env.MSG91_TEMPLATE_ID){const r=await fetch(`https://control.msg91.com/api/v5/otp?template_id=${e(process.env.MSG91_TEMPLATE_ID)}&mobile=91${phone}&authkey=${e(process.env.MSG91_AUTHKEY)}&otp=${code}`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});return r.ok}
+ if(process.env.FAST2SMS_KEY){const r=await fetch(`https://www.fast2sms.com/dev/bulkV2?authorization=${e(process.env.FAST2SMS_KEY)}&route=otp&variables_values=${code}&numbers=${phone}`);return r.ok}
+ if(process.env.SMS_WEBHOOK){await post(process.env.SMS_WEBHOOK,{},{phone,text:`RATHWAY OTP: ${code}`});return true}
+ }catch(x){console.error('sms',x.message)}return false}
 async function post(url,headers,body){try{await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)})}catch(e){console.error('send fail',e.message)}}
 const sms=(phone,text)=>process.env.SMS_WEBHOOK?post(process.env.SMS_WEBHOOK,{},{phone,text}):console.log('[SMS]',phone,text);
 function notify(phone,text){ // WhatsApp Cloud API
@@ -22,16 +28,17 @@ function notify(phone,text){ // WhatsApp Cloud API
  return post(`https://graph.facebook.com/v20.0/${process.env.WA_PHONE_ID}/messages`,{Authorization:'Bearer '+process.env.WA_TOKEN},{messaging_product:'whatsapp',to:'91'+phone,...m})}
 
 const send=(res,c,o)=>{res.writeHead(c,{'Content-Type':'application/json','Access-Control-Allow-Origin':CORS,'Access-Control-Allow-Headers':'Content-Type,Authorization','Access-Control-Allow-Methods':'GET,POST,OPTIONS'});res.end(JSON.stringify(o))};
-const readBody=req=>new Promise((ok,no)=>{let d='';req.on('data',c=>{d+=c;if(d.length>1e5){no(new Error('big'));req.destroy()}});req.on('end',()=>{try{ok(d?JSON.parse(d):{})}catch(e){no(e)}})});
+const readBody=req=>new Promise((ok,no)=>{let d='';req.raw='';req.on('data',c=>{d+=c;req.raw=d;if(d.length>1e5){no(new Error('big'));req.destroy()}});req.on('end',()=>{try{ok(d?JSON.parse(d):{})}catch(e){no(e)}})});
 const otps=new Map(),hits=new Map(),sse=new Map();
 const rate=(k,n,ms)=>{const now=Date.now(),a=(hits.get(k)||[]).filter(t=>now-t<ms);a.push(now);hits.set(k,a);return a.length<=n};
-const pub=b=>({id:b.id,from:b.from,to:b.to,veh:b.veh,km:b.km,fare:b.fare,offer:b.offer,share:b.share,pay:b.pay,status:b.status,driver:b.driver,counter:b.counter,rating:b.rating,what:b.what,note:b.note,date:b.date,slot:b.slot,helper:b.helper,track:`${BASE}/t/${b.tt}`,createdAt:b.createdAt});
+const pub=b=>({id:b.id,from:b.from,to:b.to,veh:b.veh,km:b.km,fare:b.fare,offer:b.offer,share:b.share,pay:b.pay,status:b.status,driver:b.driver,counter:b.counter,rating:b.rating,paid:!!b.paid,what:b.what,note:b.note,date:b.date,slot:b.slot,helper:b.helper,track:`${BASE}/t/${b.tt}`,createdAt:b.createdAt});
 const isNum=(x,max)=>typeof x==='number'&&isFinite(x)&&x>0&&x<=max;
 
 const R=[]; const route=(m,re,fn)=>R.push([m,re,fn]);
 route('POST',/^\/api\/otp\/send$/,async(q,r,_,b)=>{const p=String(b.phone||'');if(!/^[6-9]\d{9}$/.test(p))return send(r,400,{error:'सही मोबाइल नंबर डालें'});
  if(!rate('otp'+p,3,6e5))return send(r,429,{error:'बहुत बार कोशिश की, थोड़ी देर बाद करें'});
- const code=String(crypto.randomInt(1000,10000));otps.set(p,{code,exp:Date.now()+3e5,tries:0});sms(p,`RATHWAY OTP: ${code}`);send(r,200,{ok:true,...(DEV?{devOtp:code}:{})})});
+ const code=String(crypto.randomInt(1000,10000));otps.set(p,{code,exp:Date.now()+3e5,tries:0});const ok=await sendOtpSms(p,code);
+ if(!ok&&!DEV){otps.delete(p);return send(r,503,{error:'SMS सेवा अभी चालू नहीं है, थोड़ी देर बाद कोशिश करें'})}send(r,200,{ok:true,...(DEV?{devOtp:code}:{})})});
 route('POST',/^\/api\/otp\/verify$/,async(q,r,_,b)=>{const p=String(b.phone||''),o=otps.get(p);
  if(!o||o.exp<Date.now())return send(r,400,{error:'OTP खत्म हो गया, दोबारा भेजें'});
  if(++o.tries>5){otps.delete(p);return send(r,429,{error:'बहुत गलत कोशिशें'})}
@@ -40,33 +47,50 @@ route('POST',/^\/api\/otp\/verify$/,async(q,r,_,b)=>{const p=String(b.phone||'')
 route('POST',/^\/api\/me$/,async(q,r,me,b)=>{db.users[me].name=String(b.name||'').slice(0,40);save();send(r,200,db.users[me])});
 route('POST',/^\/api\/driver\/register$/,async(q,r,me,b)=>{const n=String(b.name||'').trim(),num=String(b.num||'').trim().toUpperCase();
  if(n.length<2||num.length<6||!b.veh)return send(r,400,{error:'नाम, गाड़ी और नंबर सही भरें'});
- db.users[me].driver={name:n,veh:String(b.veh),num,online:false,lat:null,lng:null};save();send(r,200,db.users[me])});
+ db.users[me].driver={name:n,veh:String(b.veh),num,online:false,approved:process.env.AUTO_APPROVE==='1',lat:null,lng:null};save();send(r,200,db.users[me])});
 route('POST',/^\/api\/driver\/online$/,async(q,r,me,b)=>{const d=db.users[me].driver;if(!d)return send(r,403,{error:'पहले ड्राइवर रजिस्ट्रेशन करें'});
- d.online=!!b.online;if(isNum(Math.abs(b.lat)+1,200)){d.lat=b.lat;d.lng=b.lng}save();send(r,200,d)});
+ if(b.online&&!d.approved)return send(r,403,{error:'आपका रजिस्ट्रेशन जाँच में है। मंज़ूरी मिलने के बाद ही रिक्वेस्ट आएँगी'});d.online=!!b.online;if(isNum(Math.abs(b.lat)+1,200)){d.lat=b.lat;d.lng=b.lng}save();send(r,200,d)});
 route('GET',/^\/api\/nearby$/,async(q,r,me,b,u)=>{const lat=+u.searchParams.get('lat'),lng=+u.searchParams.get('lng'),v=u.searchParams.get('veh');
  const km=(a,b2,c,d)=>{const x=Math.PI/180,h=Math.sin((c-a)*x/2)**2+Math.cos(a*x)*Math.cos(c*x)*Math.sin((d-b2)*x/2)**2;return 12742*Math.asin(Math.sqrt(h))};
- const l=Object.values(db.users).filter(x=>x.driver&&x.driver.online&&x.driver.lat!=null&&(!v||x.driver.veh===v)).map(x=>({name:x.driver.name,veh:x.driver.veh,km:Math.round(km(lat,lng,x.driver.lat,x.driver.lng)*10)/10})).sort((a,b2)=>a.km-b2.km).slice(0,10);send(r,200,l)});
+ const l=Object.values(db.users).filter(x=>x.driver&&x.driver.online&&x.driver.approved&&x.driver.lat!=null&&(!v||x.driver.veh===v)).map(x=>({name:x.driver.name,veh:x.driver.veh,km:Math.round(km(lat,lng,x.driver.lat,x.driver.lng)*10)/10})).sort((a,b2)=>a.km-b2.km).slice(0,10);send(r,200,l)});
 route('POST',/^\/api\/bookings$/,async(q,r,me,b)=>{
  if(!b.from||!b.to||!b.veh||!isNum(b.fare,200000)||!isNum(b.km||1,5000))return send(r,400,{error:'बुकिंग की जानकारी अधूरी है'});
  if(db.bookings.filter(x=>x.cust===me&&x.status==='search').length>=5)return send(r,429,{error:'पहले की बुकिंग पूरी होने दें'});
  const bk={id:db.nid++,tt:crypto.randomBytes(8).toString('hex'),cust:me,custName:db.users[me].name,from:String(b.from),to:String(b.to),veh:String(b.veh),km:b.km||0,fare:Math.round(b.fare),offer:!!b.offer,share:!!b.share,what:String(b.what||'').slice(0,60),note:String(b.note||'').slice(0,200),date:String(b.date||''),slot:String(b.slot||''),helper:!!b.helper,pay:b.pay==='online'?'online':'cash',status:'search',driver:null,counter:0,counterDrv:null,rating:0,createdAt:Date.now()};
  db.bookings.push(bk);save();send(r,201,pub(bk))});
 route('GET',/^\/api\/bookings\/mine$/,async(q,r,me)=>send(r,200,db.bookings.filter(x=>x.cust===me||(x.driver&&x.driver.phone===me)).reverse().map(x=>({...pub(x),cust:x.cust,custName:x.custName}))));
-route('GET',/^\/api\/driver\/requests$/,async(q,r,me)=>{const d=db.users[me].driver;if(!d||!d.online)return send(r,200,[]);
+route('GET',/^\/api\/driver\/requests$/,async(q,r,me)=>{const d=db.users[me].driver;if(!d||!d.online||!d.approved)return send(r,200,[]);
  send(r,200,db.bookings.filter(x=>x.status==='search'&&x.veh===d.veh&&x.cust!==me).map(x=>({...pub(x),customer:x.custName||'ग्राहक',phone:x.cust})))});
+const rzp=async(p,body)=>{const r=await fetch('https://api.razorpay.com/v1/'+p,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Basic '+Buffer.from(KEYID+':'+KEYSEC).toString('base64')},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.description||'पेमेंट सेवा में दिक्कत');return j};
+const hmac=(sec,s)=>crypto.createHmac('sha256',sec).update(s).digest('hex'),same=(a,b)=>{a=Buffer.from(String(a));b=Buffer.from(String(b));return a.length===b.length&&crypto.timingSafeEqual(a,b)};
+function markPaid(b,pid){if(b.paid)return;b.paid=true;b.payId=pid;save();if(b.driver)notify(b.driver.phone,`बुकिंग #${b.id}: ग्राहक ने ₹${b.fare} का ऑनलाइन भुगतान कर दिया।`)}
 const find=(me,id,who)=>{const b=db.bookings.find(x=>x.id===+id);if(!b)return null;
  if(who==='cust'&&b.cust!==me)return null;if(who==='drv'&&!(b.driver&&b.driver.phone===me))return null;return b};
 function assign(b,d){b.driver=d;b.status='accepted';b.counter=0;b.counterDrv=null;save();
  const link=`${BASE}/t/${b.tt}`,txt=`RATHWAY बुकिंग #${b.id}: ${b.from} से ${b.to}. ड्राइवर ${d.name} (${d.num}, ${d.phone}). लाइव ट्रैकिंग: ${link}`;
  notify(b.cust,txt);notify(d.phone,`नई बुकिंग #${b.id}: ${b.from} से ${b.to}, ग्राहक ${b.cust}. ट्रैकिंग: ${link}`)}
 route('POST',/^\/api\/bookings\/(\d+)\/accept$/,async(q,r,me,_b,_u,m)=>{const d=db.users[me].driver,b=db.bookings.find(x=>x.id===+m[1]);
- if(!d||!b)return send(r,404,{error:'नहीं मिला'});if(b.cust===me)return send(r,409,{error:'अपनी बुकिंग खुद स्वीकार नहीं कर सकते'});if(b.status!=='search'||b.veh!==d.veh)return send(r,409,{error:'यह बुकिंग अब उपलब्ध नहीं'});
+ if(!d||!b)return send(r,404,{error:'नहीं मिला'});if(!d.approved)return send(r,403,{error:'पहले रजिस्ट्रेशन की मंज़ूरी चाहिए'});if(b.cust===me)return send(r,409,{error:'अपनी बुकिंग खुद स्वीकार नहीं कर सकते'});if(b.status!=='search'||b.veh!==d.veh)return send(r,409,{error:'यह बुकिंग अब उपलब्ध नहीं'});
  assign(b,{name:d.name,num:d.num,phone:me});send(r,200,pub(b))});
 route('POST',/^\/api\/bookings\/(\d+)\/counter$/,async(q,r,me,bd,_u,m)=>{const d=db.users[me].driver,b=db.bookings.find(x=>x.id===+m[1]);
- if(!d||!b||b.status!=='search'||b.veh!==d.veh)return send(r,409,{error:'अभी भाव नहीं भेज सकते'});if(!isNum(bd.price,200000))return send(r,400,{error:'सही भाव लिखें'});
+ if(!d||!d.approved||!b||b.status!=='search'||b.veh!==d.veh)return send(r,409,{error:'अभी भाव नहीं भेज सकते'});if(!isNum(bd.price,200000))return send(r,400,{error:'सही भाव लिखें'});
  b.counter=Math.round(bd.price);b.counterDrv={name:d.name,num:d.num,phone:me};save();notify(b.cust,`RATHWAY #${b.id}: ड्राइवर ${d.name} ने ₹${b.counter} का भाव भेजा है। ऐप में मंज़ूर करें।`);send(r,200,pub(b))});
 route('POST',/^\/api\/bookings\/(\d+)\/counter\/(accept|reject)$/,async(q,r,me,_b,_u,m)=>{const b=find(me,m[1],'cust');if(!b||!b.counter)return send(r,404,{error:'कोई भाव नहीं आया'});
  if(m[2]==='accept'){b.fare=b.counter;b.offer=true;assign(b,b.counterDrv)}else{b.counter=0;b.counterDrv=null;save()}send(r,200,pub(b))});
+route('POST',/^\/api\/bookings\/(\d+)\/pay\/order$/,async(q,r,me,_b,_u,m)=>{const b=find(me,m[1],'cust');
+ if(!KEYID||!KEYSEC)return send(r,501,{error:'ऑनलाइन पेमेंट अभी चालू नहीं है'});
+ if(!b||b.pay!=='online'||b.paid||!['accepted','ontheway','done'].includes(b.status))return send(r,409,{error:'अभी भुगतान नहीं हो सकता'});
+ try{const o=await rzp('orders',{amount:Math.round(b.fare*100),currency:'INR',receipt:'rw'+b.id});b.rzp=o.id;save();send(r,200,{key:KEYID,orderId:o.id,amount:Math.round(b.fare*100)})}catch(e){send(r,502,{error:e.message})}});
+route('POST',/^\/api\/bookings\/(\d+)\/pay\/verify$/,async(q,r,me,bd,_u,m)=>{const b=find(me,m[1],'cust');
+ if(!KEYSEC||!b||!b.rzp||bd.razorpay_order_id!==b.rzp)return send(r,400,{error:'भुगतान जाँच नहीं हो सका'});
+ if(!same(hmac(KEYSEC,b.rzp+'|'+bd.razorpay_payment_id),bd.razorpay_signature))return send(r,400,{error:'भुगतान की पुष्टि नहीं हुई'});markPaid(b,bd.razorpay_payment_id);send(r,200,pub(b))});
+route('POST',/^\/api\/razorpay\/webhook$/,async(q,r,_me,bd)=>{const ws=process.env.RAZORPAY_WEBHOOK_SECRET;if(!ws||!same(hmac(ws,q.raw||''),q.headers['x-razorpay-signature']||''))return send(r,400,{error:'sig'});
+ const p=bd.payload&&bd.payload.payment&&bd.payload.payment.entity;if(bd.event==='payment.captured'&&p){const b=db.bookings.find(x=>x.rzp===p.order_id);if(b)markPaid(b,p.id)}send(r,200,{ok:true})});
+// --- admin: ड्राइवर की मंज़ूरी
+const adm=(q,r)=>{const k=q.headers['x-admin-key']||'';if(!ADMIN){send(r,503,{error:'ADMIN_KEY सेट नहीं है'});return false}if(!same(k,ADMIN)){send(r,401,{error:'गलत कुंजी'});return false}return true};
+route('GET',/^\/api\/admin\/drivers$/,async(q,r)=>{if(!adm(q,r))return;send(r,200,Object.values(db.users).filter(u=>u.driver).map(u=>({phone:u.phone,...u.driver})).sort((a,b)=>a.approved-b.approved))});
+route('POST',/^\/api\/admin\/drivers\/(\d+)\/(approve|reject)$/,async(q,r,_me,_b,_u,m)=>{if(!adm(q,r))return;const u=db.users[m[1]];if(!u||!u.driver)return send(r,404,{error:'नहीं मिला'});
+ u.driver.approved=m[2]==='approve';if(!u.driver.approved)u.driver.online=false;save();if(u.driver.approved)notify(m[1],'RATHWAY: आपका ड्राइवर रजिस्ट्रेशन मंज़ूर हो गया। अब ऐप में Online होकर रिक्वेस्ट लें।');send(r,200,{ok:true})});
 const step=(from,to)=>async(q,r,me,_b,_u,m)=>{const b=find(me,m[1],'drv');if(!b||b.status!==from)return send(r,409,{error:'अभी यह नहीं हो सकता'});
  b.status=to;save();notify(b.cust,to==='ontheway'?`RATHWAY #${b.id}: सफ़र शुरू हो गया।`:`RATHWAY #${b.id}: सफ़र पूरा हुआ। धन्यवाद!`);send(r,200,pub(b))};
 route('POST',/^\/api\/bookings\/(\d+)\/start$/,step('accepted','ontheway'));route('POST',/^\/api\/bookings\/(\d+)\/end$/,step('ontheway','done'));
@@ -85,11 +109,11 @@ const PAGE=fs.readFileSync(path.join(__dirname,'track.html'),'utf8');
 route('GET',/^\/t\/(\w+)$/,async(q,r)=>{r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(PAGE)});
 route('GET',/^\/health$/,async(q,r)=>send(r,200,{ok:true}));
 
-const STATIC={'/':'index.html','/index.html':'index.html','/manifest.json':'manifest.json','/sw.js':'sw.js','/icons/icon-192.png':'icons/icon-192.png','/icons/icon-512.png':'icons/icon-512.png'};
+const STATIC={'/':'index.html','/index.html':'index.html','/manifest.json':'manifest.json','/sw.js':'sw.js','/admin':'admin.html','/icons/icon-192.png':'icon-192.png','/icons/icon-512.png':'icon-512.png'};
 const MIME={html:'text/html; charset=utf-8',json:'application/json',js:'text/javascript',png:'image/png'};
-Object.keys(STATIC).forEach(u=>route('GET',new RegExp('^'+u.replace(/[.\/]/g,'\\$&')+'$'),async(q,r)=>{const f=STATIC[u];try{const d=fs.readFileSync(path.join(__dirname,'public',f));
+Object.keys(STATIC).forEach(u=>route('GET',new RegExp('^'+u.replace(/[.\/]/g,'\\$&')+'$'),async(q,r)=>{const f=STATIC[u];try{const d=fs.readFileSync(path.join(__dirname,f));
  r.writeHead(200,{'Content-Type':MIME[f.split('.').pop()],'Cache-Control':f==='sw.js'?'no-cache':'public,max-age=300'});r.end(d)}catch(e){send(r,404,{error:'फ़ाइल नहीं मिली'})}}));
-const PUBLIC=/^(\/api\/otp\/|\/api\/track\/|\/t\/|\/health|\/$|\/index\.html$|\/manifest\.json$|\/sw\.js$|\/icons\/)/;
+const PUBLIC=/^(\/api\/otp\/|\/api\/track\/|\/t\/|\/health|\/$|\/index\.html$|\/manifest\.json$|\/sw\.js$|\/admin$|\/api\/admin\/|\/api\/razorpay\/|\/icons\/)/;
 const server=http.createServer(async(req,res)=>{
  if(req.method==='OPTIONS')return send(res,204,{});
  const u=new URL(req.url,'http://x');
@@ -98,5 +122,6 @@ const server=http.createServer(async(req,res)=>{
   if(!rate('ip'+req.socket.remoteAddress,300,6e4))return send(res,429,{error:'बहुत ज़्यादा अनुरोध'});
   const body=req.method==='POST'?await readBody(req):{};return await fn(req,res,me,body,u,mm)}
   send(res,404,{error:'नहीं मिला'})}catch(e){console.error(e);send(res,400,{error:'गलत अनुरोध'})}});
+if(require.main===module&&SECRET==='dev-secret-change-me'&&!DEV){console.error('SECRET बदलना ज़रूरी है (या टेस्ट के लिए DEV_OTP=1)');process.exit(1)}
 if(require.main===module)server.listen(PORT,()=>console.log('RATHWAY backend चालू: '+BASE));
 module.exports=server;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RATHWAY डेमो ऐप</title>
+<title>RATHWAY</title>
 <meta name="claude:search" content="RATHWAY is a clickable demo of a transport booking app that works across India, any city or village, starting from Dungarpur, Rajasthan. A person logs in with a mobile number and OTP, then books a Pickup, Tempo, Truck, Taxi, Eeco, Jeep, Tractor-Trolley or JCB as a customer, or registers and accepts bookings as a driver. Mobile-first Hindi interface with fare estimate, booking status and cancel. Similar to Ola or Uber style ride and goods booking apps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -224,7 +224,7 @@ function inr(n){return "₹"+n.toLocaleString("en-IN")}
 function toast(m){S.toast=m;render();setTimeout(function(){if(S.toast===m){S.toast="";render()}},2200)}
 function opts(sel,skip){return PGRP.map(function(g){return '<optgroup label="'+g[0]+'">'+g[1].map(function(p){return '<option'+(p===sel?' selected':'')+(p===skip?' disabled':'')+'>'+p+'</option>'}).join("")+'</optgroup>'}).join("")}
 var CITY="डूंगरपुर";
-function nearList(){return [["रमेश कुमार","Pickup",CITY+" शहर · 2 km","4.8"],["इमरान खान","Jeep",CITY+" · 6 km","4.7"],["सुरेश पाटिल","Tempo",CITY+" बाहरी इलाका · 9 km","4.6"]]}
+function nearList(){if(LIVE)return [];return [["रमेश कुमार","Pickup",CITY+" शहर · 2 km","4.8"],["इमरान खान","Jeep",CITY+" · 6 km","4.7"],["सुरेश पाटिल","Tempo",CITY+" बाहरी इलाका · 9 km","4.6"]]}
 function mine(){return S.bookings.filter(function(b){return b.mine})}
 function myDrvName(){return S.drv.name||"आप"}
 function isMyTrip(b){return b.drvMe===true}
@@ -238,7 +238,7 @@ function loginView(){
  (reg?'<div style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600">आप कौन हैं?<div class="row"><button class="opt" data-act="lrole" data-v="customer" aria-pressed="'+((l.role||"customer")==="customer")+'">ग्राहक</button><button class="opt" data-act="lrole" data-v="driver" aria-pressed="'+(l.role==="driver")+'">ड्राइवर</button></div></div>':'')+
  '<button class="btn" data-act="otp">OTP भेजें</button>'+
  '<div class="row sp"><button class="btn alt" style="min-height:42px;padding:8px 14px;font-size:14px" data-act="back">वापस</button><button class="btn alt" style="min-height:42px;padding:8px 14px;font-size:14px;border:0" data-act="'+(reg?'tolog':'toreg')+'">'+(reg?'खाता है? लॉगिन करें':'नए हैं? रजिस्टर करें')+'</button></div>':
- '<p class="sub">+91 '+esc(l.phone)+' पर OTP भेजा गया</p><label class="f" for="otp">OTP डालें<input class="in" id="otp" inputmode="numeric" maxlength="4" placeholder="1234" data-in="otp" autocomplete="one-time-code"></label><p class="note">डेमो में कोई भी 4 अंक चलेंगे। असली OTP अभी बाकी है।</p><div class="row"><button class="btn alt" data-act="back">वापस</button><button class="btn" style="flex:1" data-act="login">'+(reg?'रजिस्टर करें':'लॉगिन करें')+'</button></div>')+
+ '<p class="sub">+91 '+esc(l.phone)+' पर OTP भेजा गया</p><label class="f" for="otp">OTP डालें<input class="in" id="otp" inputmode="numeric" maxlength="4" placeholder="1234" data-in="otp" autocomplete="one-time-code"></label><p class="note">आपके मोबाइल पर आया 4 अंकों का OTP डालें।</p><div class="row"><button class="btn alt" data-act="back">वापस</button><button class="btn" style="flex:1" data-act="login">'+(reg?'रजिस्टर करें':'लॉगिन करें')+'</button></div>')+
  '</div></main>'}
 function header(){
  return '<div class="top"><div class="logo"><i></i>RATHWAY</div><div class="seg" role="group" aria-label="भूमिका"><button data-act="role" data-v="customer" aria-pressed="'+(S.role==="customer")+'">ग्राहक</button><button data-act="role" data-v="driver" aria-pressed="'+(S.role==="driver")+'">ड्राइवर</button></div></div>'}
@@ -288,7 +288,7 @@ function findView(){
  var trav=GRP[d.veh]==='t',same2=VEH.filter(function(x){return GRP[x.k]===GRP[d.veh]&&(!trav||x.pax>=d.pax)}),order=trav?same2.slice().sort(function(a,b){return a.pax-b.pax||a.r-b.r}):same2.filter(function(x){return x.k===d.veh}).concat(same2.filter(function(x){return x.k!==d.veh}));
  var list=(S.searched&&!same)?'<div class="h2">उपलब्ध गाड़ियाँ</div>'+order.map(function(x,i){
   var f=x.u==="hr"?inr(x.r)+'/घंटा':inr(fare(x.k,dist,d.hrs));
-  return '<div class="vi"><span class="th">'+vsvg(x.k)+'</span><div class="in2"><div class="row sp"><b>'+x.n+(trav&&i===0?' <span class="pill p-acc">सबसे सही</span>':'')+'</b><b class="stars">★ '+RATE[x.k]+'</b></div><span class="sub">'+inr(x.r)+(x.u==="hr"?'/घंटा':'/km')+' · '+CAP[x.k]+'</span>'+(x.u==="km"?'<b>अनुमानित '+f+'</b>':'')+'<button class="btn" data-act="choose" data-v="'+x.k+'">अभी बुक करें</button></div></div>'}).join("")+'<p class="note">दूरी '+dist+' km (अनुमानित)। ड्राइवर की उपलब्धता का यह डेमो है।</p>'+(trav&&!order.length?'<div class="empty card">इतने यात्रियों के लिए एक गाड़ी नहीं है। यात्री कम करें या दो गाड़ियाँ बुक करें।</div>':''):'';
+  return '<div class="vi"><span class="th">'+vsvg(x.k)+'</span><div class="in2"><div class="row sp"><b>'+x.n+(trav&&i===0?' <span class="pill p-acc">सबसे सही</span>':'')+'</b><b class="stars">★ '+RATE[x.k]+'</b></div><span class="sub">'+inr(x.r)+(x.u==="hr"?'/घंटा':'/km')+' · '+CAP[x.k]+'</span>'+(x.u==="km"?'<b>अनुमानित '+f+'</b>':'')+'<button class="btn" data-act="choose" data-v="'+x.k+'">अभी बुक करें</button></div></div>'}).join("")+'<p class="note">दूरी '+dist+' km (अनुमानित)।</p>'+(trav&&!order.length?'<div class="empty card">इतने यात्रियों के लिए एक गाड़ी नहीं है। यात्री कम करें या दो गाड़ियाँ बुक करें।</div>':''):'';
  return '<div class="row"><button class="back" data-act="tab" data-v="home" aria-label="वापस">←</button><div class="h2">गाड़ी खोजें</div></div>'+
  '<div class="card"><div class="rt"><span class="dotg"></span><select class="in" id="from" aria-label="Pickup लोकेशन" data-sel="from">'+opts(d.from)+'</select><button class="sw" data-act="swap" aria-label="Pickup और Drop बदलें">⇅</button></div>'+
  '<div class="rt"><span class="dotr"></span><select class="in" id="to" aria-label="Drop लोकेशन" data-sel="to">'+opts(d.to,d.from)+'</select><span style="width:42px"></span></div>'+
@@ -298,7 +298,7 @@ function walletView(){
  var l=mine().filter(function(b){return b.status!=="cancelled"}).sort(function(a,b){return b.id-a.id});
  return '<div class="wallet"><div><div class="note" style="color:inherit;opacity:.75">RATHWAY वॉलेट</div><strong>'+inr(0)+'</strong></div><span class="pill p-search">जल्द आ रहा है</span></div>'+ref()+
  '<p class="note">वॉलेट में पैसे जोड़ना और ऑनलाइन पेमेंट असली ऐप में जुड़ेंगे।</p><div class="h2">पेमेंट हिस्ट्री</div>'+
- (l.length?l.map(function(b){return '<div class="card"><div class="row sp"><b>'+esc(b.from)+' → '+esc(b.to)+'</b><b>'+inr(b.fare)+'</b></div><div class="sub">#'+b.id+' · '+veh(b.veh).n+' · '+(b.pay==="cash"?'Cash':'Online')+'</div></div>'}).join(""):'<div class="empty card">अभी कोई बुकिंग नहीं है।</div>')}
+ (l.length?l.map(function(b){return '<div class="card"><div class="row sp"><b>'+esc(b.from)+' → '+esc(b.to)+'</b><b>'+inr(b.fare)+'</b></div><div class="sub">#'+b.id+' · '+veh(b.veh).n+' · '+(b.pay==="cash"?'Cash':(b.paid?'Online ✅ भुगतान हो गया':'Online · बाकी'))+'</div></div>'}).join(""):'<div class="empty card">अभी कोई बुकिंग नहीं है।</div>')}
 function vehCard(x){return '<button class="vc" data-act="pick" data-v="'+x.k+'"><span class="big">'+vsvg(x.k)+'</span><b>'+x.n+'</b><span class="rate">'+inr(x.r)+(x.u==="hr"?'/घंटा':'/km')+'</span><small>क्षमता: '+CAP[x.k]+'</small><small>'+x.s+'</small><span class="go">बुक करें</span></button>'}
 function paxSel(id,sel){return Array.apply(null,Array(17)).map(function(_,i){return '<option value="'+(i+1)+'"'+(sel==i+1?' selected':'')+'>'+(i+1)+' यात्री</option>'}).join('')}
 function homeList(){var q=(S.d.q||"").trim().toLowerCase(),l=VEH.filter(function(x){return q?(x.n.toLowerCase().indexOf(q)>-1||x.s.indexOf(q)>-1):(GRP[x.k]===S.d.grp&&(S.d.grp!=='t'||x.pax>=S.d.pax))}).sort(function(a,b){return S.d.grp==='t'&&!q?(a.pax-b.pax||a.r-b.r):0});return l.length?l.map(function(x){return '<button class="tile" data-act="pick" data-v="'+x.k+'"><span class="ti">'+vsvg(x.k)+'</span><b>'+x.n+' बुकिंग</b><span class="chev">›</span></button>'}).join(""):'<p class="empty">इस नाम की गाड़ी नहीं मिली</p>'}
@@ -309,7 +309,7 @@ function homeView(){
  (act?'<div class="card"><div class="row sp"><b>'+esc(act.from)+' → '+esc(act.to)+'</b><span class="pill '+STAT[act.status][1]+'">'+STAT[act.status][0]+'</span></div><button class="btn alt" data-act="tab" data-v="my">बुकिंग देखें</button></div>':'')+
  '<div class="h2">क्या बुक करना है?</div><div class="row"><button class="opt" data-act="grp" data-v="g" aria-pressed="'+(S.d.grp==="g")+'">माल ढुलाई</button><button class="opt" data-act="grp" data-v="t" aria-pressed="'+(S.d.grp==="t")+'">यात्रा (सवारी)</button></div>'+(S.d.grp==="t"?'<label class="f" for="hp">यात्री कितने हैं?<select class="in" id="hp" data-sel="hpax">'+paxSel('hp',S.d.pax)+'</select></label><p class="note">'+S.d.pax+' यात्री के हिसाब से सही गाड़ियाँ नीचे दिख रही हैं।</p>':'')+'<div class="tiles" id="vlist">'+homeList()+'</div>'+
  retDeals()+'<div class="h2">पास में उपलब्ध</div>'+nearList().map(function(n){return '<div class="near"><span class="badge">'+n[1].slice(0,2).toUpperCase()+'</span><div style="flex:1"><b>'+n[0]+'</b><small>'+n[1]+' · '+n[2]+'</small></div><b class="stars">★ '+n[3]+'</b></div>'}).join("")+
- '<p class="note">पास के ड्राइवरों की यह सूची सिर्फ़ डेमो है।</p>'}
+ '<p class="note">'+(LIVE?"बुकिंग करते ही आस-पास के ड्राइवरों को रिक्वेस्ट जाएगी।":"पास के ड्राइवरों की यह सूची सिर्फ़ डेमो है।")+'</p>'}
 function bookView(){
  var d=S.d,v=veh(d.veh),dist=km(d.from,d.to),same=d.from===d.to,f=fare(d.veh,dist,d.hrs)+(d.helper&&!v.pax?HELP:0);
  return '<div class="row"><button class="back" data-act="tab" data-v="find" aria-label="वापस">←</button><div class="h2" style="flex:1">बुकिंग: '+v.n+'</div></div>'+
@@ -323,14 +323,14 @@ function bookView(){
  '<p class="note">'+inr(v.r)+(v.u==="hr"?'/घंटा, न्यूनतम 2 घंटे। ':'/km। ')+'न्यूनतम किराया '+inr(v.min)+'। प्लेटफॉर्म सेवा शुल्क शामिल है।</p><hr>'+
  (v.pax>=7?'<button class="opt" style="width:100%;margin-bottom:8px" data-act="share" aria-pressed="'+!!d.share+'">🪑 सिर्फ़ सीट बुक करें (शेयर गाड़ी)'+(d.share?' · '+d.pax+' सीट करीब '+inr(seatFare(v,f,d.pax)):'')+'</button>':'')+'<label class="f" for="of">अपना भाव बताएँ (वैकल्पिक)<input class="in" id="of" type="number" inputmode="numeric" min="0" data-in="offer" value="'+(d.offer||'')+'" placeholder="जैसे: '+(Math.round(f*.9/10)*10)+'"></label><p class="note">ड्राइवर को आपका भाव दिखेगा। अनुमान से बहुत कम भाव पर ड्राइवर देर से मिल सकता है।</p><hr>'+
  '<div class="row"><button class="opt" data-act="pay" data-v="cash" aria-pressed="'+(d.pay==="cash")+'">Cash</button><button class="opt" data-act="pay" data-v="online" aria-pressed="'+(d.pay==="online")+'">Online (UPI)</button></div>'+
- (d.pay==="online"?'<p class="note">डेमो में ऑनलाइन पेमेंट सिर्फ़ चुना जा सकता है, असली पेमेंट अभी जुड़ा नहीं है।</p>':'')+
+ (d.pay==="online"?'<p class="note">अभी ऑनलाइन पेमेंट सिर्फ़ चुना जा सकता है, असली पेमेंट अभी जुड़ा नहीं है।</p>':'')+
  '<button class="btn" data-act="book"'+(same?' disabled':'')+'>'+(same?'Pickup और Drop अलग चुनें':'बुकिंग पक्की करें')+'</button></div>'}
 function acctView(){
  var drv=S.role==="driver"&&S.drv.reg,done=S.bookings.filter(function(b){return b.status==="done"&&(drv?b.drvMe:b.mine)}).length;
  return '<div class="card"><div class="row"><span class="avatar">'+av()+'</span><div><b>'+(drv?esc(S.drv.name):(S.user.name?esc(S.user.name):'मेरा खाता'))+'</b><div class="sub">'+(S.user.guest?'गेस्ट मोड':'+91 '+esc(S.user.phone))+'</div></div></div></div>'+
  '<div class="wallet"><div><div class="note" style="color:inherit;opacity:.75">RATHWAY वॉलेट</div><strong>'+inr(0)+'</strong></div><span class="pill p-search">जल्द आ रहा है</span></div>'+ref()+
  '<div class="menu"><button data-act="tab" data-v="'+(S.role==="driver"?"earn":"my")+'">'+(S.role==="driver"?'कमाई हिस्ट्री':'बुकिंग हिस्ट्री')+'<span>'+done+' पूरी</span></button><button data-act="soon">सूचनाएँ<span>जल्द</span></button><button data-act="soon">मदद और सहायता<span>जल्द</span></button><button data-act="logout">'+(S.user.guest?'लॉगिन / साइन अप':'साइन आउट')+'</button></div>'+
- '<p class="note" style="text-align:center">RATHWAY डेमो · वर्ज़न 0.2</p>'}
+ '<p class="note" style="text-align:center">RATHWAY · वर्ज़न 1.0</p>'}
 function stepIdx(s){return {search:0,accepted:1,ontheway:2,done:3}[s]}
 function mapSvg(b){
  var p=PLACES[b.from],q=PLACES[b.to];if(!p||!q)return '';
@@ -348,7 +348,7 @@ function mapSvg(b){
  var eta=s==="ontheway"?Math.max(3,Math.round((b.km||5)/40*60)):0;
  return '<div class="mapbox"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="ट्रैकिंग मैप"><defs><pattern id="gr" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" style="stroke:var(--line)" stroke-width=".6"/></pattern></defs><rect width="'+W+'" height="'+H+'" style="fill:var(--bg)"/><rect width="'+W+'" height="'+H+'" fill="url(#gr)"/>'+towns+'<path d="'+d+'" fill="none" style="stroke:var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 7" opacity=".55"/><circle cx="'+x1+'" cy="'+y1+'" r="6" style="fill:var(--ok)"/><text x="'+(x1+9)+'" y="'+(y1-7)+'" font-size="10" font-weight="700" style="fill:var(--ink)">'+esc(b.from)+'</text><circle cx="'+x2+'" cy="'+y2+'" r="6" style="fill:var(--bad)"/><text x="'+(x2+9)+'" y="'+(y2+14)+'" font-size="10" font-weight="700" style="fill:var(--ink)">'+esc(b.to)+'</text>'+drv+'</svg></div>'+(eta?'<p class="note"><b>ड्राइवर रास्ते में है · करीब '+eta+' मिनट</b></p>':'')}
 function ref(){var c='RATH'+(S.user&&S.user.phone?String(S.user.phone).slice(-4):'2026'),w=encodeURIComponent('RATHWAY ऐप से गाड़ी बुक करें: पिकअप, टेम्पो, जीप, JCB, टैक्सी, पूरे राजस्थान में। मेरा कोड '+c+' डालें और ₹50 की छूट पाएँ।');
- return '<div class="card"><div class="h2">🎁 दोस्त को बुलाओ, ₹50 पाओ</div><p class="sub">आपका कोड: <b>'+c+'</b> (डेमो ऑफ़र)</p><a class="btn" style="text-decoration:none;display:flex;justify-content:center;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/?text='+w+'">WhatsApp पर भेजें</a></div>'}
+ return '<div class="card"><div class="h2">🎁 दोस्त को बुलाओ, ₹50 पाओ</div><p class="sub">आपका कोड: <b>'+c+'</b> (जल्द शुरू होगा)</p><a class="btn" style="text-decoration:none;display:flex;justify-content:center;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/?text='+w+'">WhatsApp पर भेजें</a></div>'}
 var RET=[["उदयपुर","डूंगरपुर","pickup"],["जयपुर","उदयपुर","tempo"],["अहमदाबाद","डूंगरपुर","truck"]];
 function seatFare(v,f,n){return Math.round(f/v.pax*n*1.25/10)*10}
 function retDeals(){return '<div class="h2">🔁 लौटती गाड़ी, 20% सस्ता</div>'+RET.map(function(r,i){var d=km(r[0],r[1]),f=fare(r[2],d,2),o=Math.round(f*.8/10)*10;return '<button class="tile" data-act="retbook" data-v="'+i+'"><span class="ti">'+vsvg(r[2])+'</span><b>'+r[0]+' → '+r[1]+'<small style="display:block;font-weight:400">'+veh(r[2]).n+' · <s>'+inr(f)+'</s> '+inr(o)+'</small></b><span class="chev">›</span></button>'}).join("")}
@@ -356,7 +356,7 @@ function tracker(b){
  if(b.status==="cancelled")return '';
  var i=stepIdx(b.status),pos={search:0,accepted:8,ontheway:55,done:100}[b.status];
  return '<div class="steps">'+STEPS.map(function(t,j){return '<span class="'+(j<=i?'on':'')+'">'+t+'</span>'}).join("")+'</div>'+
- (b.status!=="search"?mapSvg(b)+'<p class="note">डेमो मैप: असली सैटेलाइट मैप और ड्राइवर का GPS सर्वर जुड़ने पर आएगा।</p>':'')}
+ (b.status!=="search"?(LIVE?'':mapSvg(b))+'<p class="note">'+(LIVE?"गाड़ी की असली लोकेशन देखने के लिए ऊपर 'लाइव मैप खोलें' दबाएँ।":"डेमो मैप: असली सैटेलाइट मैप और ड्राइवर का GPS सर्वर जुड़ने पर आएगा।")+'</p>':'')}
 
 function bookingCard(b,forDriver){
  var st=STAT[b.status],v=veh(b.veh);
@@ -389,6 +389,7 @@ function myBookings(){
   var ph=b.driver?String(b.driver[2]).replace(/\s/g,''):'';
   if(b.driver&&(b.status==="accepted"||b.status==="ontheway")){var wt=encodeURIComponent('RATHWAY बुकिंग #'+b.id+': '+b.from+' से '+b.to+'. ड्राइवर '+b.driver[0]+', गाड़ी '+b.driver[1]+', फ़ोन '+b.driver[2]+'. लाइव ट्रैकिंग: '+(b.track||location.href));
    act+='<div class="qa">'+(b.track?'<a class="btn" target="_blank" rel="noopener" href="'+b.track+'">🗺️ लाइव मैप खोलें</a>':'')+'<a class="btn alt" href="tel:'+ph+'">📞 ड्राइवर को कॉल</a><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/?text='+wt+'">WhatsApp पर ट्रिप शेयर</a><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/91'+ph+'?text='+wt+'">💬 ड्राइवर को WhatsApp</a>'+(b.status==="ontheway"?'<a class="btn bad" href="tel:112">🆘 SOS 112</a>':'')+'</div>'}
+  if(b.pay==="online"&&(b.status==="accepted"||b.status==="ontheway"||b.status==="done"))act+=b.paid?'<p class="note">✅ ऑनलाइन भुगतान हो गया</p>':'<button class="btn" data-act="payrz" data-id="'+b.id+'">💳 अभी भुगतान करें ('+inr(b.fare)+')</button>';
   if(b.status==="done")act+=b.rating?'<p class="note">आपकी रेटिंग: '+'★'.repeat(b.rating)+'</p>':'<p class="note">ड्राइवर को रेटिंग दें</p><div class="qa">'+[1,2,3,4,5].map(function(n){return '<button class="btn alt" data-act="rate'+n+'" data-id="'+b.id+'" aria-label="'+n+' स्टार">'+n+'★</button>'}).join("")+'</div>';
   if(b.status==="done"||b.status==="cancelled")act+='<button class="btn" data-act="again" data-id="'+b.id+'">🔁 यही रूट फिर से बुक करें</button>';
   return c+act+'</div>'}).join("")}
@@ -421,11 +422,11 @@ function drvEarn(){
  var done=S.bookings.filter(function(b){return isMyTrip(b)&&b.status==="done"}).sort(function(a,b){return b.id-a.id});
  var tot=done.reduce(function(s,b){return s+Math.round(b.fare*(1-FEE))},0),fee=done.reduce(function(s,b){return s+b.fare-Math.round(b.fare*(1-FEE))},0);
  return '<div class="row"><div class="stat"><strong>'+inr(tot)+'</strong><small>कुल कमाई</small></div><div class="stat"><strong>'+done.length+'</strong><small>पूरी बुकिंग</small></div></div>'+
- '<p class="note">हर बुकिंग पर '+Math.round(FEE*100)+'% प्लेटफॉर्म शुल्क कटता है (अब तक '+inr(fee)+'). यह सिर्फ़ डेमो दर है।</p>'+
+ '<p class="note">हर बुकिंग पर '+Math.round(FEE*100)+'% प्लेटफॉर्म शुल्क कटता है (अब तक '+inr(fee)+').</p>'+
  '<div class="h2">बुकिंग हिस्ट्री</div>'+(done.length?done.map(function(b){return '<div class="card"><div class="row sp"><b>'+esc(b.from)+' → '+esc(b.to)+'</b><b>'+inr(Math.round(b.fare*(1-FEE)))+'</b></div><div class="sub">#'+b.id+' · '+veh(b.veh).n+' · '+esc(b.cust[0])+'</div></div>'}).join(""):'<div class="empty card">अभी कोई पूरी हुई बुकिंग नहीं है।</div>')}
 
 function render(){
- var a=document.getElementById("app"),h='<div class="demo-bar">डेमो: असली बुकिंग, OTP, पेमेंट, मैप और सर्वर अभी बाकी हैं</div>';
+ var a=document.getElementById("app"),h=LIVE?'':'<div class="demo-bar">डेमो: असली बुकिंग, OTP, पेमेंट, मैप और सर्वर अभी बाकी हैं</div>';
  if(!S.user){a.innerHTML=h+(S.screen==="login"?loginView():welcomeView())+(S.toast?'<div class="toast" role="status">'+esc(S.toast)+'</div>':'');return bind()}
  h+=header()+'<main>';
  if(S.role==="customer"){
@@ -505,19 +506,21 @@ document.addEventListener("change",function(e){
   if(k==="from"){S.d.from=v;if(S.d.to===v)S.d.to=Object.keys(PLACES).filter(function(p){return p!==v})[0]}
  if(k==="to")S.d.to=v;if(k==="dveh"){S.d.veh=v;S.d.pax=1}if(k==="slot")S.d.slot=v;if(k==="cat")S.d.cat=v;if(k==="pax"||k==="hpax"||k==="fpax")S.d.pax=Number(v);if(k==="rveh")S.reg.veh=v;render()});
 
-var LIVE=false,TOKEN="",LASTH="",POS=null,GPS=0;
+var WL=null,LIVE=false,TOKEN="",LASTH="",POS=null,GPS=0;
 try{TOKEN=localStorage.getItem("rathway-token")||""}catch(e){}
 function api(m,p,b){return fetch(p,{method:m,headers:{"Content-Type":"application/json",Authorization:"Bearer "+TOKEN},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().then(function(j){if(!r.ok){var er=new Error(j.error||"गड़बड़ी");er.code=r.status;throw er}return j})})}
 function fail(e){if(e.code===401){TOKEN="";try{localStorage.removeItem("rathway-token")}catch(x){}S.user=null;S.screen="welcome";S.bookings=[];render();return}toast(e.message||"नेटवर्क में दिक्कत")}
-function toLocal(x,me,req){var mine=!req&&x.cust===me;return{id:x.id,mine:mine,drvMe:!!(x.driver&&x.driver.phone===me&&!mine),from:x.from,to:x.to,veh:x.veh,km:x.km,hrs:2,fare:x.fare,pay:x.pay,status:x.status,offer:x.offer,counter:x.counter,rating:x.rating,what:x.what,note:x.note,date:x.date,slot:x.slot,helper:x.helper,track:x.track,driver:x.driver?[x.driver.name,x.driver.num,x.driver.phone]:null,cust:mine?["आप",me]:[req?x.customer:(x.custName||"ग्राहक"),req?x.phone:x.cust]}}
+function toLocal(x,me,req){var mine=!req&&x.cust===me;return{id:x.id,mine:mine,drvMe:!!(x.driver&&x.driver.phone===me&&!mine),from:x.from,to:x.to,veh:x.veh,km:x.km,hrs:2,fare:x.fare,pay:x.pay,status:x.status,offer:x.offer,counter:x.counter,rating:x.rating,what:x.what,note:x.note,date:x.date,slot:x.slot,helper:x.helper,track:x.track,paid:x.paid,driver:x.driver?[x.driver.name,x.driver.num,x.driver.phone]:null,cust:mine?["आप",me]:[req?x.customer:(x.custName||"ग्राहक"),req?x.phone:x.cust]}}
 function sync(){if(!LIVE||!TOKEN||!S.user||S.user.guest)return;var jobs=[api("GET","/api/bookings/mine")];if(S.drv&&S.drv.reg&&S.drv.online)jobs.push(api("GET","/api/driver/requests"));
  Promise.all(jobs).then(function(r){var me=S.user.phone,l=r[0].map(function(x){return toLocal(x,me,false)});(r[1]||[]).forEach(function(x){if(!l.some(function(y){return y.id===x.id}))l.push(toLocal(x,me,true))});
   var h=JSON.stringify(l);if(h===LASTH)return;var ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;LASTH=h;S.bookings=l;render()}).catch(fail)}
 function startGps(){if(GPS||!navigator.geolocation)return;GPS=navigator.geolocation.watchPosition(function(p){POS={lat:p.coords.latitude,lng:p.coords.longitude}},function(){},{enableHighAccuracy:true,maximumAge:5000})}
-function gpsTick(){if(!LIVE||!TOKEN||!S.user)return;var act=S.bookings.filter(function(b){return b.drvMe&&(b.status==="accepted"||b.status==="ontheway")}),on=S.drv&&S.drv.reg&&S.drv.online;if(!act.length&&!on)return;startGps();if(!POS)return;
+function gpsTick(){if(!LIVE||!TOKEN||!S.user)return;var act=S.bookings.filter(function(b){return b.drvMe&&(b.status==="accepted"||b.status==="ontheway")}),on=S.drv&&S.drv.reg&&S.drv.online;if(!act.length&&!on)return;startGps();if(act.length&&navigator.wakeLock&&!WL)navigator.wakeLock.request("screen").then(function(l){WL=l;l.addEventListener("release",function(){WL=null})}).catch(function(){});if(!POS)return;
  if(on)api("POST","/api/driver/online",{online:true,lat:POS.lat,lng:POS.lng}).catch(function(){});act.forEach(function(b){api("POST","/api/bookings/"+b.id+"/location",POS).catch(function(){})})}
 function setOnline(on){startGps();return api("POST","/api/driver/online",{online:on,lat:POS?POS.lat:undefined,lng:POS?POS.lng:undefined}).then(function(){S.drv.online=on})}
+function loadRzp(){return new Promise(function(ok,no){if(window.Razorpay)return ok();var s=document.createElement("script");s.src="https://checkout.razorpay.com/v1/checkout.js";s.onload=ok;s.onerror=function(){no(new Error("पेमेंट पेज नहीं खुला, इंटरनेट जाँचें"))};document.head.appendChild(s)})}
 function liveAct(a,b,v){var L=S.login;
+ if(a==="payrz"&&b){api("POST","/api/bookings/"+b.id+"/pay/order",{}).then(function(o){return loadRzp().then(function(){new window.Razorpay({key:o.key,amount:o.amount,currency:"INR",name:"RATHWAY",description:"बुकिंग #"+b.id,order_id:o.orderId,prefill:{contact:S.user.phone},theme:{color:"#0b1f4b"},handler:function(r){api("POST","/api/bookings/"+b.id+"/pay/verify",r).then(function(){toast("भुगतान हो गया ✅");LASTH="";sync()}).catch(fail)}}).open()})}).catch(fail);return true}
  if(a==="otp"){if(L.mode==="register"&&(L.name||"").trim().length<2){toast("अपना नाम डालें");return true}if(!/^\d{10}$/.test(L.phone)){toast("10 अंकों का सही मोबाइल नंबर डालें");return true}
   api("POST","/api/otp/send",{phone:L.phone}).then(function(j){L.step=2;L.otp="";render();if(j.devOtp)toast("टेस्ट OTP: "+j.devOtp)}).catch(fail);return true}
  if(a==="login"){if(!/^\d{4}$/.test(L.otp||"")){toast("4 अंकों का OTP डालें");return true}
@@ -526,7 +529,7 @@ function liveAct(a,b,v){var L=S.login;
    if(u.driver)S.drv={reg:true,name:u.driver.name,veh:u.driver.veh,num:u.driver.num,online:!!u.driver.online};else if(S.user.name&&S.role==="driver")S.reg.name=S.user.name;
    S.bookings=[];LASTH="";save();toast("लॉगिन हो गया");sync()}).catch(fail);return true}
  if(a==="register"){var r=S.reg;if(r.name.trim().length<2){toast("अपना नाम डालें");return true}if(r.num.trim().length<6){toast("गाड़ी नंबर डालें");return true}
-  api("POST","/api/driver/register",{name:r.name.trim(),veh:r.veh,num:r.num.trim()}).then(function(){S.drv={reg:true,name:r.name.trim(),veh:r.veh,num:r.num.trim().toUpperCase(),online:false};return setOnline(true)}).then(function(){S.tab="home";save();toast("रजिस्ट्रेशन हो गया। आप Online हैं");sync()}).catch(fail);return true}
+  api("POST","/api/driver/register",{name:r.name.trim(),veh:r.veh,num:r.num.trim()}).then(function(){S.drv={reg:true,name:r.name.trim(),veh:r.veh,num:r.num.trim().toUpperCase(),online:false};S.tab="home";save();render();return setOnline(true).then(function(){toast("रजिस्ट्रेशन हो गया। आप Online हैं")},function(e){toast(e.message)})}).catch(fail);return true}
  if(a==="online"){setOnline(!S.drv.online).then(function(){save();render();sync()}).catch(fail);return true}
  if(a==="book"&&!S.user.guest){var dist=km(S.d.from,S.d.to),vv=veh(S.d.veh),hp=S.d.helper&&!vv.pax,base=fare(S.d.veh,dist,S.d.hrs),sh=!!(S.d.share&&vv.pax>=7);
   if(S.d.offer>0&&S.d.offer<Math.round(base*.6)){toast("भाव बहुत कम है, कृपया बढ़ाएँ");return true}
