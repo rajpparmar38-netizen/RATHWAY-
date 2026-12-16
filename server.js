@@ -3,7 +3,7 @@ const http=require('http'),fs=require('fs'),crypto=require('crypto'),path=requir
 const PORT=process.env.PORT||3000,SECRET=process.env.SECRET||'dev-secret-change-me';
 const DEV=process.env.DEV_OTP==='1',BASE=process.env.BASE_URL||`http://localhost:${PORT}`;
 const DB_FILE=process.env.DB_FILE||path.join(__dirname,'data.json'),CORS=process.env.CORS_ORIGIN||'*';
-const KEYID=process.env.RAZORPAY_KEY_ID,KEYSEC=process.env.RAZORPAY_KEY_SECRET,ADMIN=process.env.ADMIN_KEY||'';
+const KEYID=process.env.RAZORPAY_KEY_ID,KEYSEC=process.env.RAZORPAY_KEY_SECRET,ADMIN=((Object.entries(process.env).find(([k])=>k.trim().toUpperCase().replace(/[\s-]+/g,'_')==='ADMIN_KEY')||['',''])[1]||'').trim();
 let db={users:{},bookings:[],nid:1001,locs:{}};
 try{db=JSON.parse(fs.readFileSync(DB_FILE,'utf8'))}catch(e){}
 let dirty=false;const save=()=>{dirty=true};
@@ -117,7 +117,7 @@ route('GET',/^\/api\/track\/(\w+)\/stream$/,async(q,r,_me,_b,_u,m)=>{const b=db.
  const a=sse.get(b.tt)||[];a.push(r);sse.set(b.tt,a);q.on('close',()=>sse.set(b.tt,(sse.get(b.tt)||[]).filter(x=>x!==r)))});
 const PAGE=fs.readFileSync(path.join(__dirname,'track.html'),'utf8');
 route('GET',/^\/t\/(\w+)$/,async(q,r)=>{r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(PAGE)});
-route('GET',/^\/health$/,async(q,r)=>send(r,200,{ok:true}));
+route('GET',/^\/health$/,async(q,r)=>send(r,200,{ok:true,admin:!!ADMIN,adminLike:Object.keys(process.env).filter(k=>/admin/i.test(k)),sms:!!(process.env.MSG91_AUTHKEY||process.env.FAST2SMS_KEY||process.env.SMS_WEBHOOK),pay:!!(KEYID&&KEYSEC),testOtp:DEV}));
 
 const STATIC={'/':'index.html','/index.html':'index.html','/manifest.json':'manifest.json','/sw.js':'sw.js','/admin':'admin.html','/icons/icon-192.png':'icon-192.png','/icons/icon-512.png':'icon-512.png'};
 const MIME={html:'text/html; charset=utf-8',json:'application/json',js:'text/javascript',png:'image/png'};
