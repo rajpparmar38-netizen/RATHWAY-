@@ -221,7 +221,7 @@ function km(a,b){if(a===b)return 0;var p=PLACES[a],q=PLACES[b],R=6371,r=Math.PI/
  return Math.max(1,Math.round(2*R*Math.asin(Math.sqrt(x))*1.2))}
 function fare(k,d,h){var v=veh(k),raw=v.u==="hr"?v.r*h:v.r*d;return Math.round(Math.max(v.min,raw)/10)*10}
 function inr(n){return "₹"+n.toLocaleString("en-IN")}
-function toast(m){S.toast=m;render();setTimeout(function(){if(S.toast===m){S.toast="";render()}},2200)}
+function toast(m){S.toast=m;render();setTimeout(function(){if(S.toast===m){S.toast="";render()}},LIVE?5000:2200)}
 function opts(sel,skip){return PGRP.map(function(g){return '<optgroup label="'+g[0]+'">'+g[1].map(function(p){return '<option'+(p===sel?' selected':'')+(p===skip?' disabled':'')+'>'+p+'</option>'}).join("")+'</optgroup>'}).join("")}
 var CITY="डूंगरपुर";
 function nearList(){if(LIVE)return [];return [["रमेश कुमार","Pickup",CITY+" शहर · 2 km","4.8"],["इमरान खान","Jeep",CITY+" · 6 km","4.7"],["सुरेश पाटिल","Tempo",CITY+" बाहरी इलाका · 9 km","4.6"]]}
@@ -238,7 +238,7 @@ function loginView(){
  (reg?'<div style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600">आप कौन हैं?<div class="row"><button class="opt" data-act="lrole" data-v="customer" aria-pressed="'+((l.role||"customer")==="customer")+'">ग्राहक</button><button class="opt" data-act="lrole" data-v="driver" aria-pressed="'+(l.role==="driver")+'">ड्राइवर</button></div></div>':'')+
  '<button class="btn" data-act="otp">OTP भेजें</button>'+
  '<div class="row sp"><button class="btn alt" style="min-height:42px;padding:8px 14px;font-size:14px" data-act="back">वापस</button><button class="btn alt" style="min-height:42px;padding:8px 14px;font-size:14px;border:0" data-act="'+(reg?'tolog':'toreg')+'">'+(reg?'खाता है? लॉगिन करें':'नए हैं? रजिस्टर करें')+'</button></div>':
- '<p class="sub">+91 '+esc(l.phone)+' पर OTP भेजा गया</p><label class="f" for="otp">OTP डालें<input class="in" id="otp" inputmode="numeric" maxlength="4" placeholder="1234" data-in="otp" autocomplete="one-time-code"></label><p class="note">आपके मोबाइल पर आया 4 अंकों का OTP डालें।</p><div class="row"><button class="btn alt" data-act="back">वापस</button><button class="btn" style="flex:1" data-act="login">'+(reg?'रजिस्टर करें':'लॉगिन करें')+'</button></div>')+
+ '<p class="sub">+91 '+esc(l.phone)+' पर OTP भेजा गया</p><label class="f" for="otp">OTP डालें<input class="in" id="otp" inputmode="numeric" maxlength="4" placeholder="1234" data-in="otp" autocomplete="one-time-code"></label><p class="note">'+(l.dev?'<b style="font-size:18px">टेस्ट OTP: '+esc(l.dev)+'</b><br>(यह सिर्फ़ जाँच के लिए है)':'आपके मोबाइल पर आया 4 अंकों का OTP डालें।')+'</p><div class="row"><button class="btn alt" data-act="back">वापस</button><button class="btn" style="flex:1" data-act="login">'+(reg?'रजिस्टर करें':'लॉगिन करें')+'</button></div>')+
  '</div></main>'}
 function header(){
  return '<div class="top"><div class="logo"><i></i>RATHWAY</div><div class="seg" role="group" aria-label="भूमिका"><button data-act="role" data-v="customer" aria-pressed="'+(S.role==="customer")+'">ग्राहक</button><button data-act="role" data-v="driver" aria-pressed="'+(S.role==="driver")+'">ड्राइवर</button></div></div>'}
@@ -292,7 +292,8 @@ function findView(){
  return '<div class="row"><button class="back" data-act="tab" data-v="home" aria-label="वापस">←</button><div class="h2">गाड़ी खोजें</div></div>'+
  '<div class="card"><div class="rt"><span class="dotg"></span><select class="in" id="from" aria-label="Pickup लोकेशन" data-sel="from">'+opts(d.from)+'</select><button class="sw" data-act="swap" aria-label="Pickup और Drop बदलें">⇅</button></div>'+
  '<div class="rt"><span class="dotr"></span><select class="in" id="to" aria-label="Drop लोकेशन" data-sel="to">'+opts(d.to,d.from)+'</select><span style="width:42px"></span></div>'+
- '<div class="grid2"><label class="f" for="dt">तारीख<input class="in" type="date" id="dt" min="'+today()+'" value="'+esc(d.date)+'" data-in="date"></label><label class="f" for="sl">समय<select class="in" id="sl" data-sel="slot">'+SLOTS.map(function(x){return '<option'+(x===d.slot?' selected':'')+'>'+x+'</option>'}).join("")+'</select></label></div>'+
+  '<div class="qa"><button class="btn alt" data-act="pickmap" data-v="from">🗺️ पिकअप मैप पर चुनें</button><button class="btn alt" data-act="pickmap" data-v="to">🗺️ ड्रॉप मैप पर चुनें</button></div>'+
+  '<div class="grid2"><label class="f" for="dt">तारीख<input class="in" type="date" id="dt" min="'+today()+'" value="'+esc(d.date)+'" data-in="date"></label><label class="f" for="sl">समय<select class="in" id="sl" data-sel="slot">'+SLOTS.map(function(x){return '<option'+(x===d.slot?' selected':'')+'>'+x+'</option>'}).join("")+'</select></label></div>'+
  (trav?'<label class="f" for="fp">यात्री कितने हैं?<select class="in" id="fp" data-sel="fpax">'+paxSel('fp',d.pax)+'</select></label>':'')+'<button class="btn" style="background:var(--navy);color:#fff"'+(same?' disabled':'')+' data-act="search">'+(same?'Pickup और Drop अलग चुनें':'गाड़ियाँ खोजें')+'</button></div>'+list}
 function walletView(){
  var l=mine().filter(function(b){return b.status!=="cancelled"}).sort(function(a,b){return b.id-a.id});
@@ -364,6 +365,7 @@ function bookingCard(b,forDriver){
  '<div class="kv"><span>बुकिंग</span><b>#'+b.id+' · '+v.n+'</b></div>'+
  '<div class="kv"><span>'+(v.u==="hr"?'समय':'दूरी')+'</span><b>'+(v.u==="hr"?b.hrs+' घंटे':b.km+' km')+'</b></div>'+
  '<div class="kv"><span>'+(b.offer?'ग्राहक का भाव':'किराया')+'</span><b>'+inr(b.fare)+' · '+(b.pay==="cash"?'Cash':'Online')+'</b></div>'+
+ (b.fromLL&&b.toLL?'<div class="kv"><span>रास्ता</span><b><a target="_blank" rel="noopener" style="color:inherit" href="https://www.google.com/maps/dir/?api=1&origin='+b.fromLL+'&destination='+b.toLL+'">मैप पर देखें</a></b></div>':'')+
  (b.date?'<div class="kv"><span>तारीख और समय</span><b>'+dfmt(b.date)+' · '+esc(b.slot)+'</b></div>':'')+
  (b.what?'<div class="kv"><span>'+(v.pax?'सवारी':'सामान')+'</span><b>'+esc(b.what)+(b.helper?' · हेल्पर':'')+'</b></div>':'')+
  (b.note?'<div class="kv"><span>निर्देश</span><b>'+esc(b.note)+'</b></div>':'');
@@ -510,7 +512,7 @@ var WL=null,LIVE=false,TOKEN="",LASTH="",POS=null,GPS=0;
 try{TOKEN=localStorage.getItem("rathway-token")||""}catch(e){}
 function api(m,p,b){return fetch(p,{method:m,headers:{"Content-Type":"application/json",Authorization:"Bearer "+TOKEN},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().then(function(j){if(!r.ok){var er=new Error(j.error||"गड़बड़ी");er.code=r.status;throw er}return j})})}
 function fail(e){if(e.code===401){TOKEN="";try{localStorage.removeItem("rathway-token")}catch(x){}S.user=null;S.screen="welcome";S.bookings=[];render();return}toast(e.message||"नेटवर्क में दिक्कत")}
-function toLocal(x,me,req){var mine=!req&&x.cust===me;return{id:x.id,mine:mine,drvMe:!!(x.driver&&x.driver.phone===me&&!mine),from:x.from,to:x.to,veh:x.veh,km:x.km,hrs:2,fare:x.fare,pay:x.pay,status:x.status,offer:x.offer,counter:x.counter,rating:x.rating,what:x.what,note:x.note,date:x.date,slot:x.slot,helper:x.helper,track:x.track,paid:x.paid,driver:x.driver?[x.driver.name,x.driver.num,x.driver.phone]:null,cust:mine?["आप",me]:[req?x.customer:(x.custName||"ग्राहक"),req?x.phone:x.cust]}}
+function toLocal(x,me,req){var mine=!req&&x.cust===me;return{id:x.id,mine:mine,drvMe:!!(x.driver&&x.driver.phone===me&&!mine),from:x.from,to:x.to,veh:x.veh,km:x.km,hrs:2,fare:x.fare,pay:x.pay,status:x.status,offer:x.offer,counter:x.counter,rating:x.rating,what:x.what,note:x.note,date:x.date,slot:x.slot,helper:x.helper,track:x.track,fromLL:x.fromLL,toLL:x.toLL,paid:x.paid,driver:x.driver?[x.driver.name,x.driver.num,x.driver.phone]:null,cust:mine?["आप",me]:[req?x.customer:(x.custName||"ग्राहक"),req?x.phone:x.cust]}}
 function sync(){if(!LIVE||!TOKEN||!S.user||S.user.guest)return;var jobs=[api("GET","/api/bookings/mine")];if(S.drv&&S.drv.reg&&S.drv.online)jobs.push(api("GET","/api/driver/requests"));
  Promise.all(jobs).then(function(r){var me=S.user.phone,l=r[0].map(function(x){return toLocal(x,me,false)});(r[1]||[]).forEach(function(x){if(!l.some(function(y){return y.id===x.id}))l.push(toLocal(x,me,true))});
   var h=JSON.stringify(l);if(h===LASTH)return;var ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;LASTH=h;S.bookings=l;render()}).catch(fail)}
@@ -519,10 +521,30 @@ function gpsTick(){if(!LIVE||!TOKEN||!S.user)return;var act=S.bookings.filter(fu
  if(on)api("POST","/api/driver/online",{online:true,lat:POS.lat,lng:POS.lng}).catch(function(){});act.forEach(function(b){api("POST","/api/bookings/"+b.id+"/location",POS).catch(function(){})})}
 function setOnline(on){startGps();return api("POST","/api/driver/online",{online:on,lat:POS?POS.lat:undefined,lng:POS?POS.lng:undefined}).then(function(){S.drv.online=on})}
 function loadRzp(){return new Promise(function(ok,no){if(window.Razorpay)return ok();var s=document.createElement("script");s.src="https://checkout.razorpay.com/v1/checkout.js";s.onload=ok;s.onerror=function(){no(new Error("पेमेंट पेज नहीं खुला, इंटरनेट जाँचें"))};document.head.appendChild(s)})}
+function addPlace(n,la,ln,save2){var o=PLACES[n];if(o&&(Math.abs(o[0]-la)>.002||Math.abs(o[1]-ln)>.002))n=n+" ("+la.toFixed(3)+","+ln.toFixed(3)+")";var first=!PLACES[n];PLACES[n]=[la,ln];
+ var g=PGRP.filter(function(x){return x[0]==="📍 आपके चुने स्थान"})[0];if(!g){g=["📍 आपके चुने स्थान",[]];PGRP.unshift(g)}if(g[1].indexOf(n)<0)g[1].push(n);
+ if(save2!==false&&first){try{var a=JSON.parse(localStorage.getItem("rathway-places")||"[]");a.push([n,la,ln]);localStorage.setItem("rathway-places",JSON.stringify(a.slice(-60)))}catch(e){}}return n}
+try{JSON.parse(localStorage.getItem("rathway-places")||"[]").forEach(function(p){addPlace(p[0],p[1],p[2],false)})}catch(e){}
+function nameOf(la,ln){return fetch("https://nominatim.openstreetmap.org/reverse?format=json&zoom=14&accept-language=hi&lat="+la+"&lon="+ln).then(function(r){return r.json()}).then(function(j){var a=j.address||{},p=a.village||a.hamlet||a.suburb||a.town||a.city_district||a.city||a.neighbourhood,d=a.county||a.state_district||a.city||a.state;return p?(d&&d!==p?p+", "+d:p):"चुना हुआ स्थान ("+la.toFixed(3)+","+ln.toFixed(3)+")"}).catch(function(){return"चुना हुआ स्थान ("+la.toFixed(3)+","+ln.toFixed(3)+")"})}
+function loadLeaflet(){return new Promise(function(ok,no){if(window.L&&window.L.map)return ok();var c=document.createElement("link");c.rel="stylesheet";c.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";document.head.appendChild(c);var s=document.createElement("script");s.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";s.onload=ok;s.onerror=function(){no(new Error("मैप नहीं खुल पाया, इंटरनेट जाँचें"))};document.head.appendChild(s)})}
+function openPicker(which){loadLeaflet().then(function(){
+ var o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:99;background:#0b1f4b;display:flex;flex-direction:column;font-family:inherit";
+ o.innerHTML='<div style="padding:10px;display:flex;gap:6px"><input id="pq" placeholder="गाँव या जगह का नाम खोजें" style="flex:1;min-width:0;padding:12px;border-radius:10px;border:0;font-size:16px"><button id="pg" style="padding:0 14px;border-radius:10px;border:0;font-size:16px">खोजें</button><button id="pl" aria-label="मेरी लोकेशन" style="padding:0 12px;border-radius:10px;border:0;font-size:18px">📍</button></div><div id="pm" style="flex:1"></div><div style="padding:10px;color:#fff"><div id="pn" style="margin-bottom:8px;min-height:22px">'+(which==="from"?"पिकअप":"ड्रॉप")+' की जगह मैप पर टैप करके चुनें</div><div style="display:flex;gap:8px"><button id="px" style="flex:1;padding:14px;border-radius:12px;border:0;font-size:16px">रद्द</button><button id="po" style="flex:2;padding:14px;border-radius:12px;border:0;background:#5b8cff;color:#fff;font-size:16px;font-weight:700">यही जगह चुनें</button></div></div>';
+ document.body.appendChild(o);
+ var $=function(i){return document.getElementById(i)},map=L.map("pm").setView(PLACES[S.d[which]]||[23.84,73.71],12),pin=null,sel=null;
+ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+ function setPt(la,ln,nm){sel={lat:la,lng:ln,name:nm};if(pin)pin.setLatLng([la,ln]);else pin=L.marker([la,ln]).addTo(map);$("pn").textContent=nm||"नाम खोज रहे हैं…";if(!nm)nameOf(la,ln).then(function(n){if(sel&&sel.lat===la&&sel.lng===ln){sel.name=n;$("pn").textContent=n}})}
+ map.on("click",function(e){setPt(e.latlng.lat,e.latlng.lng,"")});
+ $("pg").onclick=function(){var q=$("pq").value.trim();if(!q)return;$("pn").textContent="खोज रहे हैं…";fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=in&accept-language=hi&q="+encodeURIComponent(q)).then(function(r){return r.json()}).then(function(a){if(!a.length){$("pn").textContent="यह जगह नहीं मिली, मैप पर टैप करके चुनें";return}var la=+a[0].lat,ln=+a[0].lon;map.setView([la,ln],14);setPt(la,ln,"")}).catch(function(){$("pn").textContent="खोज नहीं हो पाई, इंटरनेट जाँचें"})};
+ $("pl").onclick=function(){if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(function(p){map.setView([p.coords.latitude,p.coords.longitude],15);setPt(p.coords.latitude,p.coords.longitude,"")},function(){$("pn").textContent="लोकेशन की अनुमति नहीं मिली"})};
+ $("px").onclick=function(){map.remove();o.remove()};
+ $("po").onclick=function(){if(!sel||!sel.name){$("pn").textContent="पहले मैप पर जगह चुनें";return}var n=addPlace(sel.name,sel.lat,sel.lng);S.d[which]=n;if(S.d.from===S.d.to)S.d[which==="from"?"to":"from"]=Object.keys(PLACES).filter(function(p){return p!==n})[0];map.remove();o.remove();render()}
+ }).catch(fail)}
 function liveAct(a,b,v){var L=S.login;
+ if(a==="pickmap"){openPicker(v);return true}
  if(a==="payrz"&&b){api("POST","/api/bookings/"+b.id+"/pay/order",{}).then(function(o){return loadRzp().then(function(){new window.Razorpay({key:o.key,amount:o.amount,currency:"INR",name:"RATHWAY",description:"बुकिंग #"+b.id,order_id:o.orderId,prefill:{contact:S.user.phone},theme:{color:"#0b1f4b"},handler:function(r){api("POST","/api/bookings/"+b.id+"/pay/verify",r).then(function(){toast("भुगतान हो गया ✅");LASTH="";sync()}).catch(fail)}}).open()})}).catch(fail);return true}
  if(a==="otp"){if(L.mode==="register"&&(L.name||"").trim().length<2){toast("अपना नाम डालें");return true}if(!/^\d{10}$/.test(L.phone)){toast("10 अंकों का सही मोबाइल नंबर डालें");return true}
-  api("POST","/api/otp/send",{phone:L.phone}).then(function(j){L.step=2;L.otp="";render();if(j.devOtp)toast("टेस्ट OTP: "+j.devOtp)}).catch(fail);return true}
+  api("POST","/api/otp/send",{phone:L.phone}).then(function(j){L.step=2;L.otp="";L.dev=j.devOtp||"";render()}).catch(fail);return true}
  if(a==="login"){if(!/^\d{4}$/.test(L.otp||"")){toast("4 अंकों का OTP डालें");return true}
   api("POST","/api/otp/verify",{phone:L.phone,otp:L.otp,name:L.mode==="register"?(L.name||"").trim():""}).then(function(j){TOKEN=j.token;try{localStorage.setItem("rathway-token",TOKEN)}catch(x){}
    var u=j.user;S.user={phone:u.phone,name:u.name||""};S.tab="home";S.role=(L.mode==="register"&&L.role==="driver")?"driver":"customer";
@@ -534,7 +556,7 @@ function liveAct(a,b,v){var L=S.login;
  if(a==="book"&&!S.user.guest){var dist=km(S.d.from,S.d.to),vv=veh(S.d.veh),hp=S.d.helper&&!vv.pax,base=fare(S.d.veh,dist,S.d.hrs),sh=!!(S.d.share&&vv.pax>=7);
   if(S.d.offer>0&&S.d.offer<Math.round(base*.6)){toast("भाव बहुत कम है, कृपया बढ़ाएँ");return true}
   var fv=S.d.offer>0?S.d.offer:(sh?seatFare(vv,base,S.d.pax):base+(hp?HELP:0));
-  api("POST","/api/bookings",{from:S.d.from,to:S.d.to,veh:S.d.veh,km:dist,fare:fv,offer:S.d.offer>0,share:sh,pay:S.d.pay,what:vv.pax?S.d.pax+(sh?" सीट (शेयर)":" सवारी"):S.d.cat,helper:hp,note:S.d.note.trim(),date:S.d.date||today(),slot:S.d.slot}).then(function(){S.d.note="";S.d.helper=false;S.d.offer=0;S.d.share=false;S.tab="my";window.scrollTo(0,0);toast("बुकिंग हो गई। ड्राइवर खोज रहे हैं");LASTH="";sync()}).catch(fail);return true}
+  api("POST","/api/bookings",{fromLL:PLACES[S.d.from],toLL:PLACES[S.d.to],from:S.d.from,to:S.d.to,veh:S.d.veh,km:dist,fare:fv,offer:S.d.offer>0,share:sh,pay:S.d.pay,what:vv.pax?S.d.pax+(sh?" सीट (शेयर)":" सवारी"):S.d.cat,helper:hp,note:S.d.note.trim(),date:S.d.date||today(),slot:S.d.slot}).then(function(){S.d.note="";S.d.helper=false;S.d.offer=0;S.d.share=false;S.tab="my";window.scrollTo(0,0);toast("बुकिंग हो गई। ड्राइवर खोज रहे हैं");LASTH="";sync()}).catch(fail);return true}
  var P={accept:"accept",go:"start",end:"end",cancel:"cancel",okc:"counter/accept",noc:"counter/reject"},M={accept:"बुकिंग स्वीकार की",go:"सफ़र शुरू",end:"सफ़र पूरा",cancel:"बुकिंग रद्द हो गई",okc:"भाव तय। ड्राइवर पक्का",noc:"भाव मना किया"};
  if(P[a]&&b){api("POST","/api/bookings/"+b.id+"/"+P[a],{}).then(function(){toast(M[a]);LASTH="";sync()}).catch(fail);return true}
  if(a==="counter"&&b){var ce=document.getElementById("ci"+b.id),cv=ce?Number(ce.value):0;if(!(cv>0)){toast("अपना भाव लिखें");return true}api("POST","/api/bookings/"+b.id+"/counter",{price:cv}).then(function(){toast("भाव ग्राहक को भेज दिया");LASTH="";sync()}).catch(fail);return true}

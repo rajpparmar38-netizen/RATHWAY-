@@ -31,7 +31,8 @@ const send=(res,c,o)=>{res.writeHead(c,{'Content-Type':'application/json','Acces
 const readBody=req=>new Promise((ok,no)=>{let d='';req.raw='';req.on('data',c=>{d+=c;req.raw=d;if(d.length>1e5){no(new Error('big'));req.destroy()}});req.on('end',()=>{try{ok(d?JSON.parse(d):{})}catch(e){no(e)}})});
 const otps=new Map(),hits=new Map(),sse=new Map();
 const rate=(k,n,ms)=>{const now=Date.now(),a=(hits.get(k)||[]).filter(t=>now-t<ms);a.push(now);hits.set(k,a);return a.length<=n};
-const pub=b=>({id:b.id,from:b.from,to:b.to,veh:b.veh,km:b.km,fare:b.fare,offer:b.offer,share:b.share,pay:b.pay,status:b.status,driver:b.driver,counter:b.counter,rating:b.rating,paid:!!b.paid,what:b.what,note:b.note,date:b.date,slot:b.slot,helper:b.helper,track:`${BASE}/t/${b.tt}`,createdAt:b.createdAt});
+const pub=b=>({id:b.id,from:b.from,to:b.to,veh:b.veh,km:b.km,fare:b.fare,offer:b.offer,share:b.share,pay:b.pay,status:b.status,driver:b.driver,counter:b.counter,rating:b.rating,paid:!!b.paid,what:b.what,fromLL:b.fromLL,toLL:b.toLL,note:b.note,date:b.date,slot:b.slot,helper:b.helper,track:`${BASE}/t/${b.tt}`,createdAt:b.createdAt});
+const ll=a=>Array.isArray(a)&&a.length===2&&Math.abs(a[0])<=90&&Math.abs(a[1])<=180?[+a[0],+a[1]]:null;
 const isNum=(x,max)=>typeof x==='number'&&isFinite(x)&&x>0&&x<=max;
 
 const R=[]; const route=(m,re,fn)=>R.push([m,re,fn]);
@@ -56,7 +57,7 @@ route('GET',/^\/api\/nearby$/,async(q,r,me,b,u)=>{const lat=+u.searchParams.get(
 route('POST',/^\/api\/bookings$/,async(q,r,me,b)=>{
  if(!b.from||!b.to||!b.veh||!isNum(b.fare,200000)||!isNum(b.km||1,5000))return send(r,400,{error:'बुकिंग की जानकारी अधूरी है'});
  if(db.bookings.filter(x=>x.cust===me&&x.status==='search').length>=5)return send(r,429,{error:'पहले की बुकिंग पूरी होने दें'});
- const bk={id:db.nid++,tt:crypto.randomBytes(8).toString('hex'),cust:me,custName:db.users[me].name,from:String(b.from),to:String(b.to),veh:String(b.veh),km:b.km||0,fare:Math.round(b.fare),offer:!!b.offer,share:!!b.share,what:String(b.what||'').slice(0,60),note:String(b.note||'').slice(0,200),date:String(b.date||''),slot:String(b.slot||''),helper:!!b.helper,pay:b.pay==='online'?'online':'cash',status:'search',driver:null,counter:0,counterDrv:null,rating:0,createdAt:Date.now()};
+ const bk={id:db.nid++,tt:crypto.randomBytes(8).toString('hex'),cust:me,custName:db.users[me].name,from:String(b.from),to:String(b.to),veh:String(b.veh),km:b.km||0,fare:Math.round(b.fare),offer:!!b.offer,share:!!b.share,fromLL:ll(b.fromLL),toLL:ll(b.toLL),what:String(b.what||'').slice(0,60),note:String(b.note||'').slice(0,200),date:String(b.date||''),slot:String(b.slot||''),helper:!!b.helper,pay:b.pay==='online'?'online':'cash',status:'search',driver:null,counter:0,counterDrv:null,rating:0,createdAt:Date.now()};
  db.bookings.push(bk);save();send(r,201,pub(bk))});
 route('GET',/^\/api\/bookings\/mine$/,async(q,r,me)=>send(r,200,db.bookings.filter(x=>x.cust===me||(x.driver&&x.driver.phone===me)).reverse().map(x=>({...pub(x),cust:x.cust,custName:x.custName}))));
 route('GET',/^\/api\/driver\/requests$/,async(q,r,me)=>{const d=db.users[me].driver;if(!d||!d.online||!d.approved)return send(r,200,[]);
@@ -89,6 +90,15 @@ route('POST',/^\/api\/razorpay\/webhook$/,async(q,r,_me,bd)=>{const ws=process.e
 // --- admin: ड्राइवर की मंज़ूरी
 const adm=(q,r)=>{const k=q.headers['x-admin-key']||'';if(!ADMIN){send(r,503,{error:'ADMIN_KEY सेट नहीं है'});return false}if(!same(k,ADMIN)){send(r,401,{error:'गलत कुंजी'});return false}return true};
 route('GET',/^\/api\/admin\/drivers$/,async(q,r)=>{if(!adm(q,r))return;send(r,200,Object.values(db.users).filter(u=>u.driver).map(u=>({phone:u.phone,...u.driver})).sort((a,b)=>a.approved-b.approved))});
+route('GET',/^\/api\/admin\/overview$/,async(q,r)=>{if(!adm(q,r))return;
+ const ist=Date.now()+19800000,day0=ist-(ist%864e5)-19800000,fee=(+process.env.FEE_PCT||10)/100,U=Object.values(db.users),D=U.filter(u=>u.driver),B=db.bookings,st={};
+ B.forEach(b=>st[b.status]=(st[b.status]||0)+1);const done=B.filter(b=>b.status==='done'),gmv=done.reduce((a,b)=>a+b.fare,0);
+ send(r,200,{users:U.length,drivers:D.length,approved:D.filter(u=>u.driver.approved).length,pending:D.filter(u=>!u.driver.approved).length,online:D.filter(u=>u.driver.online).length,
+  bookings:B.length,today:B.filter(b=>b.createdAt>=day0).length,status:st,gmv,paidOnline:B.filter(b=>b.paid).reduce((a,b)=>a+b.fare,0),feePct:fee*100,commission:Math.round(gmv*fee)})});
+route('GET',/^\/api\/admin\/bookings$/,async(q,r)=>{if(!adm(q,r))return;
+ send(r,200,db.bookings.slice(-150).reverse().map(b=>({id:b.id,t:b.createdAt,from:b.from,to:b.to,veh:b.veh,fare:b.fare,pay:b.pay,paid:!!b.paid,status:b.status,cust:b.cust,custName:b.custName,driver:b.driver,rating:b.rating,loc:db.locs[b.id]||null,fromLL:b.fromLL,toLL:b.toLL})))});
+route('GET',/^\/api\/admin\/users$/,async(q,r)=>{if(!adm(q,r))return;const cnt={};db.bookings.forEach(b=>{cnt[b.cust]=(cnt[b.cust]||0)+1});
+ send(r,200,Object.values(db.users).sort((a,b)=>b.created-a.created).map(u=>({phone:u.phone,name:u.name,created:u.created,bookings:cnt[u.phone]||0,driver:u.driver||null})))});
 route('POST',/^\/api\/admin\/drivers\/(\d+)\/(approve|reject)$/,async(q,r,_me,_b,_u,m)=>{if(!adm(q,r))return;const u=db.users[m[1]];if(!u||!u.driver)return send(r,404,{error:'नहीं मिला'});
  u.driver.approved=m[2]==='approve';if(!u.driver.approved)u.driver.online=false;save();if(u.driver.approved)notify(m[1],'RATHWAY: आपका ड्राइवर रजिस्ट्रेशन मंज़ूर हो गया। अब ऐप में Online होकर रिक्वेस्ट लें।');send(r,200,{ok:true})});
 const step=(from,to)=>async(q,r,me,_b,_u,m)=>{const b=find(me,m[1],'drv');if(!b||b.status!==from)return send(r,409,{error:'अभी यह नहीं हो सकता'});
@@ -100,7 +110,7 @@ route('POST',/^\/api\/bookings\/(\d+)\/rate$/,async(q,r,me,bd,_u,m)=>{const b=fi
 route('POST',/^\/api\/bookings\/(\d+)\/location$/,async(q,r,me,bd,_u,m)=>{const b=find(me,m[1],'drv');
  if(!b||!['accepted','ontheway'].includes(b.status)||!(Math.abs(bd.lat)<=90&&Math.abs(bd.lng)<=180))return send(r,409,{error:'लोकेशन नहीं ले सकते'});
  const l={lat:+bd.lat,lng:+bd.lng,t:Date.now()};db.locs[b.id]=l;save();(sse.get(b.tt)||[]).forEach(c=>c.write(`data: ${JSON.stringify({status:b.status,loc:l})}\n\n`));send(r,200,{ok:true})});
-const trackInfo=b=>({id:b.id,from:b.from,to:b.to,veh:b.veh,status:b.status,driver:b.driver&&{name:b.driver.name,num:b.driver.num},loc:db.locs[b.id]||null});
+const trackInfo=b=>({id:b.id,from:b.from,to:b.to,veh:b.veh,status:b.status,fromLL:b.fromLL,toLL:b.toLL,driver:b.driver&&{name:b.driver.name,num:b.driver.num},loc:db.locs[b.id]||null});
 route('GET',/^\/api\/track\/(\w+)$/,async(q,r,_me,_b,_u,m)=>{const b=db.bookings.find(x=>x.tt===m[1]);b?send(r,200,trackInfo(b)):send(r,404,{error:'लिंक गलत है'})});
 route('GET',/^\/api\/track\/(\w+)\/stream$/,async(q,r,_me,_b,_u,m)=>{const b=db.bookings.find(x=>x.tt===m[1]);if(!b)return send(r,404,{error:'लिंक गलत है'});
  r.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache','Access-Control-Allow-Origin':CORS});r.write(`data: ${JSON.stringify(trackInfo(b))}\n\n`);

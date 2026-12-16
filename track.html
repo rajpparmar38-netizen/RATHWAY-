@@ -5,7 +5,7 @@
 <script>
 var id=location.pathname.split('/').pop(),map=L.map('m').setView([23.84,73.71],9),mk=null,S={search:'ड्राइवर खोज रहे हैं',accepted:'ड्राइवर मिल गया',ontheway:'सफ़र जारी है',done:'सफ़र पूरा',cancelled:'रद्द'};
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);
-function show(d){document.getElementById('r').textContent=d.from+' → '+d.to+' · '+(S[d.status]||d.status);
+var fl=false;function show(d){if(!fl&&d.fromLL&&d.toLL){fl=true;L.marker(d.fromLL).addTo(map).bindTooltip('पिकअप',{permanent:true});L.marker(d.toLL).addTo(map).bindTooltip('ड्रॉप',{permanent:true});map.fitBounds([d.fromLL,d.toLL],{padding:[40,40]})}document.getElementById('r').textContent=d.from+' → '+d.to+' · '+(S[d.status]||d.status);
  document.getElementById('i').textContent=d.driver?'ड्राइवर: '+d.driver.name+' · गाड़ी '+d.driver.num:'';
  if(d.loc){var p=[d.loc.lat,d.loc.lng];if(!mk){mk=L.marker(p).addTo(map);map.setView(p,14)}else{mk.setLatLng(p);map.panTo(p)}}}
 var es=new EventSource('/api/track/'+id+'/stream');es.onmessage=function(e){show(JSON.parse(e.data))};
