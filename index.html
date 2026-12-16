@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RATHWAY</title>
-<meta name="claude:search" content="RATHWAY is a clickable demo of a transport booking app that works across India, any city or village, starting from Dungarpur, Rajasthan. A person logs in with a mobile number and OTP, then books a Pickup, Tempo, Truck, Taxi, Eeco, Jeep, Tractor-Trolley or JCB as a customer, or registers and accepts bookings as a driver. Mobile-first Hindi interface with fare estimate, booking status and cancel. Similar to Ola or Uber style ride and goods booking apps.">
+<meta name="claude:search" content="RATHWAY is a transport booking app that works across India, any city or village, starting from Dungarpur, Rajasthan. A person logs in with a mobile number and OTP, then books a Pickup, Tempo, Truck, Taxi, Eeco, Jeep, Tractor-Trolley or JCB as a customer, or registers and accepts bookings as a driver. Mobile-first Hindi interface with fare estimate, booking status and cancel. Similar to Ola or Uber style ride and goods booking apps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -170,7 +170,7 @@ hr{border:0;border-top:1px solid var(--line);margin:0;width:100%}
 .locsel option,.locsel optgroup{color:var(--ink);background:var(--surface)}
 .mapbox{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:8px 0}.mapbox svg{display:block;width:100%;height:auto}
 .qa{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.qa .btn{flex:1;min-width:0;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center}
-.live .demo-bar,.live [data-act="fakeacc"],.live [data-act="democ"],.live [data-act="demoreq"]{display:none!important}
+.demo-bar,[data-act="fakeacc"],[data-act="democ"],[data-act="demoreq"]{display:none!important}
 </style>
 
 <script>
@@ -428,7 +428,7 @@ function drvEarn(){
  '<div class="h2">बुकिंग हिस्ट्री</div>'+(done.length?done.map(function(b){return '<div class="card"><div class="row sp"><b>'+esc(b.from)+' → '+esc(b.to)+'</b><b>'+inr(Math.round(b.fare*(1-FEE)))+'</b></div><div class="sub">#'+b.id+' · '+veh(b.veh).n+' · '+esc(b.cust[0])+'</div></div>'}).join(""):'<div class="empty card">अभी कोई पूरी हुई बुकिंग नहीं है।</div>')}
 
 function render(){
- var a=document.getElementById("app"),h=LIVE?'':'<div class="demo-bar">डेमो: असली बुकिंग, OTP, पेमेंट, मैप और सर्वर अभी बाकी हैं</div>';
+ var a=document.getElementById("app"),h='';if(!LIVE){a.innerHTML='<div style="padding:48px 20px;text-align:center"><div style="font-size:24px;font-weight:700;color:#0b1f4b">RATHWAY</div><p style="margin:16px 0">'+(window.RWFAIL?'सर्वर से जुड़ नहीं पाए। इंटरनेट जाँचकर दोबारा कोशिश करें।</p><button class="btn" onclick="location.reload()">दोबारा कोशिश करें</button>':'सर्वर चालू हो रहा है, कृपया कुछ सेकंड रुकें…</p>')+'</div>';return}
  if(!S.user){a.innerHTML=h+(S.screen==="login"?loginView():welcomeView())+(S.toast?'<div class="toast" role="status">'+esc(S.toast)+'</div>':'');return bind()}
  h+=header()+'<main>';
  if(S.role==="customer"){
@@ -564,8 +564,9 @@ function liveAct(a,b,v){var L=S.login;
  if(a==="democ"||a==="fakeacc"||a==="demoreq"){toast("यह बटन सिर्फ़ डेमो के लिए है");return true}
  if(a==="logout"){TOKEN="";try{localStorage.removeItem("rathway-token")}catch(x){}S.bookings=[];LASTH=""}
  return false}
-fetch("/health").then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||j.ok!==true)return;LIVE=true;document.body.classList.add("live");
- if(!TOKEN){S.user=null;S.screen="welcome";S.bookings=[]}render();if(TOKEN)sync();setInterval(sync,5000);setInterval(gpsTick,8000)}).catch(function(){});
+function boot(n){fetch("/health",{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||j.ok!==true)throw 0;LIVE=true;document.body.classList.add("live");
+ if(!TOKEN){S.user=null;S.screen="welcome";S.bookings=[]}render();if(TOKEN)sync();setInterval(sync,5000);setInterval(gpsTick,8000)}).catch(function(){if(n<12)setTimeout(function(){boot(n+1)},5000);else{window.RWFAIL=1;render()}})}
+boot(0);
 render();
 })();
 </script>
