@@ -3,12 +3,34 @@ const http=require('http'),fs=require('fs'),crypto=require('crypto'),path=requir
 const PORT=process.env.PORT||3000,SECRET=process.env.SECRET||'dev-secret-change-me';
 const DEV=process.env.DEV_OTP==='1',BASE=process.env.BASE_URL||`http://localhost:${PORT}`;
 const DB_FILE=process.env.DB_FILE||path.join(__dirname,'data.json'),CORS=process.env.CORS_ORIGIN||'*';
-const KEYID=process.env.RAZORPAY_KEY_ID,KEYSEC=process.env.RAZORPAY_KEY_SECRET,ADMIN=((Object.entries(process.env).find(([k])=>k.trim().toUpperCase().replace(/[\s-]+/g,'_')==='ADMIN_KEY')||['',''])[1]||'').trim();
+const KEYID=process.env.RAZORPAY_KEY_ID,KEYSEC=process.env.RAZORPAY_KEY_SECRET,ADMIN=process.env.ADMIN_KEY||'';
+const MONGO_URI=process.env.MONGO_URI||'';
 let db={users:{},bookings:[],nid:1001,locs:{}};
-try{db=JSON.parse(fs.readFileSync(DB_FILE,'utf8'))}catch(e){}
-let dirty=false;const save=()=>{dirty=true};
-function flush(){if(!dirty)return;dirty=false;fs.writeFileSync(DB_FILE+'.tmp',JSON.stringify(db));fs.renameSync(DB_FILE+'.tmp',DB_FILE)}
-setInterval(flush,1000).unref();['SIGINT','SIGTERM'].forEach(s=>process.on(s,()=>{flush();process.exit(0)}));
+let mongo=null,Store=null,mongoReady=false,dirty=false,saving=false;
+const save=()=>{dirty=true};
+async function initDb(){
+ if(MONGO_URI){
+  const mongoose=require('mongoose');
+  Store=mongoose.models.RathwayStore||mongoose.model('RathwayStore',new mongoose.Schema({key:{type:String,required:true,unique:true},users:{type:mongoose.Schema.Types.Mixed,default:{}},bookings:{type:Array,default:[]},nid:{type:Number,default:1001},locs:{type:mongoose.Schema.Types.Mixed,default:{}}},{timestamps:true,minimize:false}));
+  await mongoose.connect(MONGO_URI,{serverSelectionTimeoutMS:10000});
+  const doc=await Store.findOne({key:'main'}).lean();
+  if(doc)db={users:doc.users&&typeof doc.users==='object'?doc.users:{},bookings:Array.isArray(doc.bookings)?doc.bookings:[],nid:typeof doc.nid==='number'&&doc.nid>=1001?doc.nid:1001,locs:doc.locs&&typeof doc.locs==='object'?doc.locs:{}};
+  else await Store.create({key:'main',users:db.users,bookings:db.bookings,nid:db.nid,locs:db.locs});
+  mongoReady=true;console.log('MongoDB जुड़ गया: users='+Object.keys(db.users).length+', bookings='+db.bookings.length);
+ }else{
+  try{db=JSON.parse(fs.readFileSync(DB_FILE,'utf8'))}catch(e){}
+  console.warn('चेतावनी: MONGO_URI सेट नहीं है, डेटा फ़ाइल में है (Render पर restart के बाद मिट जाएगा)');
+ }
+}
+async function flush(){if(!dirty||saving)return;
+ if(MONGO_URI&&!mongoReady)return;
+ saving=true;dirty=false;
+ try{
+  if(mongoReady)await Store.findOneAndUpdate({key:'main'},{$set:{users:db.users,bookings:db.bookings,nid:db.nid,locs:db.locs}},{upsert:true});
+  else{fs.writeFileSync(DB_FILE+'.tmp',JSON.stringify(db));fs.renameSync(DB_FILE+'.tmp',DB_FILE)}
+ }catch(e){console.error('save error:',e.message);dirty=true}
+ finally{saving=false}}
+setInterval(flush,1000).unref();['SIGINT','SIGTERM'].forEach(s=>process.on(s,async()=>{dirty=true;saving=false;await flush();process.exit(0)}));
 
 const b64=s=>Buffer.from(s).toString('base64url'),sig=s=>crypto.createHmac('sha256',SECRET).update(s).digest('base64url');
 const mkToken=p=>{const d=b64(JSON.stringify({p,exp:Date.now()+30*864e5}));return d+'.'+sig(d)};
@@ -117,7 +139,7 @@ route('GET',/^\/api\/track\/(\w+)\/stream$/,async(q,r,_me,_b,_u,m)=>{const b=db.
  const a=sse.get(b.tt)||[];a.push(r);sse.set(b.tt,a);q.on('close',()=>sse.set(b.tt,(sse.get(b.tt)||[]).filter(x=>x!==r)))});
 const PAGE=fs.readFileSync(path.join(__dirname,'track.html'),'utf8');
 route('GET',/^\/t\/(\w+)$/,async(q,r)=>{r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(PAGE)});
-route('GET',/^\/health$/,async(q,r)=>send(r,200,{ok:true,admin:!!ADMIN,adminLike:Object.keys(process.env).filter(k=>/admin/i.test(k)),sms:!!(process.env.MSG91_AUTHKEY||process.env.FAST2SMS_KEY||process.env.SMS_WEBHOOK),pay:!!(KEYID&&KEYSEC),testOtp:DEV}));
+route('GET',/^\/health$/,async(q,r)=>send(r,200,{ok:true,admin:!!ADMIN,sms:!!(process.env.MSG91_AUTHKEY||process.env.FAST2SMS_KEY||process.env.SMS_WEBHOOK),pay:!!(KEYID&&KEYSEC),testOtp:DEV,db:mongoReady?'mongo':'file'}));
 
 const STATIC={'/':'index.html','/index.html':'index.html','/manifest.json':'manifest.json','/sw.js':'sw.js','/admin':'admin.html','/icons/icon-192.png':'icon-192.png','/icons/icon-512.png':'icon-512.png'};
 const MIME={html:'text/html; charset=utf-8',json:'application/json',js:'text/javascript',png:'image/png'};
@@ -133,5 +155,5 @@ const server=http.createServer(async(req,res)=>{
   const body=req.method==='POST'?await readBody(req):{};return await fn(req,res,me,body,u,mm)}
   send(res,404,{error:'नहीं मिला'})}catch(e){console.error(e);send(res,400,{error:'गलत अनुरोध'})}});
 if(require.main===module&&SECRET==='dev-secret-change-me'&&!DEV){console.error('SECRET बदलना ज़रूरी है (या टेस्ट के लिए DEV_OTP=1)');process.exit(1)}
-if(require.main===module)server.listen(PORT,()=>console.log('RATHWAY backend चालू: '+BASE));
+if(require.main===module)initDb().then(()=>server.listen(PORT,()=>console.log('RATHWAY backend चालू: '+BASE))).catch(e=>{console.error('डेटाबेस नहीं जुड़ा:',e.message);process.exit(1)});
 module.exports=server;
