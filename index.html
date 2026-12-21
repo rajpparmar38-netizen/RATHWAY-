@@ -209,7 +209,7 @@ var STEPS=["बुकिंग हुई","ड्राइवर मिला","
 var DEMO_CUST=[["रमेश भाई","98290 11223"],["सुनीता बेन","94140 55671"],["कमलेश पटेल","99282 40318"],["मोहन लाल","70141 88902"]];
 var DEMO_DRV=[["रामलाल मीणा","RJ 12 GA 4521","98290 77001"],["भरत डामोर","RJ 12 PA 3187","94134 20066"]];
 
-var S={user:null,screen:"welcome",searched:false,login:{step:1,phone:""},role:"customer",tab:"home",toast:"",
+var DAPP=location.pathname==="/driver";var S={user:null,screen:"welcome",searched:false,login:{step:1,phone:""},role:"customer",tab:"home",toast:"",
  d:{from:"डूंगरपुर",to:"सागवाड़ा",veh:"pickup",hrs:2,pay:"cash",grp:"g",date:today(),slot:"अभी",cat:"घरेलू सामान",pax:1,helper:false,note:"",q:""},
  bookings:[],nid:1001,hidden:{},drv:{reg:false,name:"",veh:"pickup",num:"",online:false},reg:{name:"",num:"",veh:"pickup"}};
 try{var sv=JSON.parse(localStorage.getItem("rathway-demo")||"null");if(sv&&sv.v===1){S.bookings=sv.bookings||[];S.nid=sv.nid||1001;S.drv=sv.drv||S.drv;S.user=sv.user||null}}catch(e){}
@@ -235,13 +235,13 @@ function loginView(){
  '<main><div class="card">'+(l.step===1?
  (reg?'<label class="f" for="ln">आपका नाम<input class="in" id="ln" data-in="lname" value="'+esc(l.name||"")+'" placeholder="जैसे: रमेश पटेल" autocomplete="name"></label>':'')+
  '<label class="f" for="ph">मोबाइल नंबर<input class="in" id="ph" inputmode="numeric" maxlength="10" placeholder="10 अंकों का नंबर" value="'+esc(l.phone)+'" data-in="phone"></label>'+
- (reg?'<div style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600">आप कौन हैं?<div class="row"><button class="opt" data-act="lrole" data-v="customer" aria-pressed="'+((l.role||"customer")==="customer")+'">ग्राहक</button><button class="opt" data-act="lrole" data-v="driver" aria-pressed="'+(l.role==="driver")+'">ड्राइवर</button></div></div>':'')+
+ (reg&&!DAPP?'<div style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600">आप कौन हैं?<div class="row"><button class="opt" data-act="lrole" data-v="customer" aria-pressed="'+((l.role||"customer")==="customer")+'">ग्राहक</button><button class="opt" data-act="lrole" data-v="driver" aria-pressed="'+(l.role==="driver")+'">ड्राइवर</button></div></div>':'')+
  '<button class="btn" data-act="otp">OTP भेजें</button>'+
  '<div class="row sp"><button class="btn alt" style="min-height:42px;padding:8px 14px;font-size:14px" data-act="back">वापस</button><button class="btn alt" style="min-height:42px;padding:8px 14px;font-size:14px;border:0" data-act="'+(reg?'tolog':'toreg')+'">'+(reg?'खाता है? लॉगिन करें':'नए हैं? रजिस्टर करें')+'</button></div>':
  '<p class="sub">+91 '+esc(l.phone)+' पर OTP भेजा गया</p><label class="f" for="otp">OTP डालें<input class="in" id="otp" inputmode="numeric" maxlength="4" placeholder="1234" data-in="otp" autocomplete="one-time-code"></label><p class="note">'+(l.dev?'<b style="font-size:18px">टेस्ट OTP: '+esc(l.dev)+'</b><br>(यह सिर्फ़ जाँच के लिए है)':'आपके मोबाइल पर आया 4 अंकों का OTP डालें।')+'</p><div class="row"><button class="btn alt" data-act="back">वापस</button><button class="btn" style="flex:1" data-act="login">'+(reg?'रजिस्टर करें':'लॉगिन करें')+'</button></div>')+
  '</div></main>'}
 function header(){
- return '<div class="top"><div class="logo"><i></i>RATHWAY</div><div class="seg" role="group" aria-label="भूमिका"><button data-act="role" data-v="customer" aria-pressed="'+(S.role==="customer")+'">ग्राहक</button><button data-act="role" data-v="driver" aria-pressed="'+(S.role==="driver")+'">ड्राइवर</button></div></div>'}
+ return '<div class="top"><div class="logo"><i></i>RATHWAY</div><div class="seg" role="group" aria-label="भूमिका"'+(DAPP?' style="display:none"':'')+'><button data-act="role" data-v="customer" aria-pressed="'+(S.role==="customer")+'">ग्राहक</button><button data-act="role" data-v="driver" aria-pressed="'+(S.role==="driver")+'">ड्राइवर</button></div></div>'}
 function nav(items){return '<nav class="nav">'+items.map(function(i){return '<button data-act="tab" data-v="'+i[0]+'"'+((S.tab===i[0]||(i[0]==="home"&&(S.tab==="book"||S.tab==="find")&&S.role==="customer"))?' aria-current="page"':'')+'>'+i[1]+'</button>'}).join("")+'</nav>'}
 
 
@@ -374,7 +374,7 @@ function bookingCard(b,forDriver){
  }else if(b.driver){
   out+='<hr><div class="kv"><span>ड्राइवर</span><b>'+esc(b.driver[0])+'</b></div><div class="kv"><span>गाड़ी नंबर</span><b>'+esc(b.driver[1])+'</b></div><div class="kv"><span>फ़ोन</span><b>'+esc(b.driver[2])+'</b></div>';
  }
- if(forDriver&&b.cust&&b.status!=="search"&&b.status!=="cancelled"){var cw=encodeURIComponent('नमस्ते '+b.cust[0]+', RATHWAY बुकिंग #'+b.id+' ('+b.from+' से '+b.to+') मैंने स्वीकार की है। मैं आ रहा हूँ। ट्रैकिंग: '+(b.track||location.href));out+='<div class="qa"><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/91'+String(b.cust[1]).replace(/\D/g,'')+'?text='+cw+'">💬 ग्राहक को WhatsApp</a></div>'}
+ if(forDriver&&b.cust&&b.status!=="search"&&b.status!=="cancelled"){var cw=encodeURIComponent('नमस्ते '+b.cust[0]+', RATHWAY बुकिंग #'+b.id+' ('+b.from+' से '+b.to+') मैंने स्वीकार की है। मैं आ रहा हूँ। ट्रैकिंग: '+(b.track||location.href));out+='<div class="qa"><a class="btn" href="tel:+91'+String(b.cust[1]).replace(/\D/g,'').slice(-10)+'">📞 ग्राहक को कॉल करें</a><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/91'+String(b.cust[1]).replace(/\D/g,'')+'?text='+cw+'">💬 ग्राहक को WhatsApp</a></div>'}
  out+=tracker(b);
  return {head:out,id:b.id,b:b}
 }
@@ -390,7 +390,7 @@ function myBookings(){
   if(b.status==="search"||b.status==="accepted")act+='<button class="btn bad" data-act="cancel" data-id="'+b.id+'">बुकिंग रद्द करें</button>';
   var ph=b.driver?String(b.driver[2]).replace(/\s/g,''):'';
   if(b.driver&&(b.status==="accepted"||b.status==="ontheway")){var wt=encodeURIComponent('RATHWAY बुकिंग #'+b.id+': '+b.from+' से '+b.to+'. ड्राइवर '+b.driver[0]+', गाड़ी '+b.driver[1]+', फ़ोन '+b.driver[2]+'. लाइव ट्रैकिंग: '+(b.track||location.href));
-   act+='<div class="qa">'+(b.track?'<a class="btn" target="_blank" rel="noopener" href="'+b.track+'">🗺️ लाइव मैप खोलें</a>':'')+'<a class="btn alt" href="tel:'+ph+'">📞 ड्राइवर को कॉल</a><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/?text='+wt+'">WhatsApp पर ट्रिप शेयर</a><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/91'+ph+'?text='+wt+'">💬 ड्राइवर को WhatsApp</a>'+'<button class="btn alt" data-act="trust" data-id="'+b.id+'">🛡️ भरोसेमंद को भेजें'+(trustNum()?' (…'+trustNum().slice(-4)+')':'')+'</button>'+(trustNum()?'<button class="btn alt" data-act="trustset" data-id="'+b.id+'">✏️ नंबर बदलें</button>':'')+'<a class="btn bad" href="tel:112">🆘 SOS 112</a></div>'}
+   act+='<div class="qa">'+(b.track?'<a class="btn" target="_blank" rel="noopener" href="'+b.track+'">🗺️ लाइव मैप खोलें</a>':'')+'<a class="btn" href="tel:+91'+ph.replace(/\D/g,'').slice(-10)+'">📞 ड्राइवर को कॉल करें</a><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/?text='+wt+'">WhatsApp पर ट्रिप शेयर</a><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/91'+ph+'?text='+wt+'">💬 ड्राइवर को WhatsApp</a>'+'<button class="btn alt" data-act="trust" data-id="'+b.id+'">🛡️ भरोसेमंद को भेजें'+(trustNum()?' (…'+trustNum().slice(-4)+')':'')+'</button>'+(trustNum()?'<button class="btn alt" data-act="trustset" data-id="'+b.id+'">✏️ नंबर बदलें</button>':'')+'<a class="btn bad" href="tel:112">🆘 SOS 112</a></div>'}
   if(b.pay==="online"&&(b.status==="accepted"||b.status==="ontheway"||b.status==="done"))act+=b.paid?'<p class="note">✅ ऑनलाइन भुगतान हो गया</p>':'<button class="btn" data-act="payrz" data-id="'+b.id+'">💳 अभी भुगतान करें ('+inr(b.fare)+')</button>';
   if(b.status==="done")act+=b.rating?'<p class="note">आपकी रेटिंग: '+'★'.repeat(b.rating)+'</p>':'<p class="note">ड्राइवर को रेटिंग दें</p><div class="qa">'+[1,2,3,4,5].map(function(n){return '<button class="btn alt" data-act="rate'+n+'" data-id="'+b.id+'" aria-label="'+n+' स्टार">'+n+'★</button>'}).join("")+'</div>';
   if(b.status==="done"||b.status==="cancelled")act+='<button class="btn" data-act="again" data-id="'+b.id+'">🔁 यही रूट फिर से बुक करें</button>';
@@ -402,13 +402,20 @@ function drvReg(){
  '<label class="f" for="dn">आपका नाम<input class="in" id="dn" data-in="rname" value="'+esc(r.name)+'" placeholder="जैसे: रामलाल मीणा"></label>'+
  '<label class="f" for="dv">गाड़ी का प्रकार<select class="in" id="dv" data-sel="rveh">'+VEH.map(function(v){return '<option value="'+v.k+'"'+(r.veh===v.k?' selected':'')+'>'+v.n+'</option>'}).join("")+'</select></label>'+
  '<label class="f" for="dnum">गाड़ी नंबर<input class="in" id="dnum" data-in="rnum" value="'+esc(r.num)+'" placeholder="RJ 12 GA 0000" autocapitalize="characters"></label>'+
- '<p class="note">RC और लाइसेंस की फोटो अपलोड और KYC जाँच असली ऐप में जुड़ेगी।</p>'+
+ '<p class="note">रजिस्टर करने के बाद लाइसेंस, RC और अपनी सेल्फ़ी अपलोड करनी होगी। जाँच के बाद ही बुकिंग मिलेगी।</p>'+
  '<button class="btn" data-act="register">रजिस्टर करें</button></div>'}
 
+var DOCS={};
+function docsCard(){
+ function row(k,t,cap){return '<label class="f" for="doc-'+k+'">'+t+(DOCS[k]?' <b style="color:#16a34a">✅ चुनी गई</b>':'')+'<input class="in" type="file" accept="image/*" id="doc-'+k+'" data-doc="'+k+'"'+(cap?' capture="'+cap+'"':'')+'></label>'}
+ return '<div class="card" style="border:2px solid #F5B400"><div class="h2">📄 दस्तावेज़ अपलोड करें</div><p class="sub">बुकिंग पाने से पहले ये ज़रूरी है। फोटो साफ़ खींचें।</p>'+row("lic","ड्राइविंग लाइसेंस की फोटो")+row("rc","गाड़ी की RC की फोटो")+row("selfie","अपनी लाइव सेल्फ़ी (कैमरे से)","user")+'<button class="btn" data-act="docsup">जमा करें</button></div>'}
+function shrink(file){return new Promise(function(ok,no){var fr=new FileReader();fr.onerror=no;fr.onload=function(){var im=new Image();im.onerror=no;im.onload=function(){var m=760,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",0.6))};im.src=fr.result};fr.readAsDataURL(file)})}
+document.addEventListener("change",function(e){var t=e.target;if(!t||!t.getAttribute||!t.getAttribute("data-doc")||!t.files||!t.files[0])return;var k=t.getAttribute("data-doc");shrink(t.files[0]).then(function(u){DOCS[k]=u;var l=t.closest("label");if(l&&l.innerHTML.indexOf("चुनी गई")<0)l.firstChild.textContent+=" ✅ चुनी गई"}).catch(function(){toast("फोटो नहीं खुली, दोबारा चुनें")})});
+function uploadDocs(){if(!DOCS.lic||!DOCS.rc||!DOCS.selfie){toast("तीनों फोटो चुनें");return true}toast("अपलोड हो रहा है...");api("POST","/api/driver/docs",{lic:DOCS.lic,rc:DOCS.rc,selfie:DOCS.selfie}).then(function(){S.drv.docs=true;DOCS={};save();toast("दस्तावेज़ जमा हो गए। मंज़ूरी का इंतज़ार करें");render()}).catch(fail);return true}
 function drvHome(){
  var d=S.drv,v=veh(d.veh);
  var active=S.bookings.filter(function(b){return isMyTrip(b)&&(b.status==="accepted"||b.status==="ontheway")})[0];
- var out='<div class="card"><div class="row sp"><div><b>'+esc(d.name)+'</b><div class="sub">'+v.n+' · '+esc(d.num||"नंबर नहीं")+'</div></div>'+
+ var out=(d.docs?'':docsCard())+'<div class="card"><div class="row sp"><div><b>'+esc(d.name)+'</b><div class="sub">'+v.n+' · '+esc(d.num||"नंबर नहीं")+'</div></div>'+
  '<div class="row"><span class="pill '+(d.online?'p-acc':'p-x')+'">'+(d.online?'Online':'Offline')+'</span><button class="tog" role="switch" aria-checked="'+d.online+'" aria-label="Online या Offline" data-act="online"></button></div></div></div>';
  if(active){
   var next=active.status==="accepted"?['go','ग्राहक के पास पहुँचा, सफ़र शुरू करें']:['end','सफ़र पूरा हुआ'];
@@ -427,7 +434,7 @@ function drvEarn(){
  '<p class="note">हर बुकिंग पर '+Math.round(FEE*100)+'% प्लेटफॉर्म शुल्क कटता है (अब तक '+inr(fee)+').</p>'+
  '<div class="h2">बुकिंग हिस्ट्री</div>'+(done.length?done.map(function(b){return '<div class="card"><div class="row sp"><b>'+esc(b.from)+' → '+esc(b.to)+'</b><b>'+inr(Math.round(b.fare*(1-FEE)))+'</b></div><div class="sub">#'+b.id+' · '+veh(b.veh).n+' · '+esc(b.cust[0])+'</div></div>'}).join(""):'<div class="empty card">अभी कोई पूरी हुई बुकिंग नहीं है।</div>')}
 
-function render(){
+function render(){if(DAPP)S.role="driver";
  var a=document.getElementById("app"),h='';if(!LIVE){a.innerHTML='<div style="padding:48px 20px;text-align:center"><div style="font-size:24px;font-weight:700;color:#0b1f4b">RATHWAY</div><p style="margin:16px 0">'+(window.RWFAIL?'सर्वर से जुड़ नहीं पाए। इंटरनेट जाँचकर दोबारा कोशिश करें।</p><button class="btn" onclick="location.reload()">दोबारा कोशिश करें</button>':'सर्वर चालू हो रहा है, कृपया कुछ सेकंड रुकें…</p>')+'</div>';return}
  if(!S.user){a.innerHTML=h+(S.screen==="login"?loginView():welcomeView())+(S.toast?'<div class="toast" role="status">'+esc(S.toast)+'</div>':'');return bind()}
  h+=header()+'<main>';
@@ -460,7 +467,7 @@ document.addEventListener("click",function(e){
  if(a==="search"){S.searched=true;return render()}
  if(a==="swap"){var t0=S.d.from;S.d.from=S.d.to;S.d.to=t0;return render()}
  if(a==="tolog"){S.screen="login";S.login={step:1,phone:"",mode:"login"};return render()}
- if(a==="toreg"){S.screen="login";S.login={step:1,phone:"",mode:"register",name:"",role:"customer"};return render()}
+ if(a==="toreg"){S.screen="login";S.login={step:1,phone:"",mode:"register",name:"",role:DAPP?"driver":"customer"};return render()}
  if(a==="lrole"){S.login.role=v;return render()}
  if(a==="guest"){S.user={phone:"0000000000",guest:true};S.role="customer";S.tab="home";return render()}
  if(a==="helper"){S.d.helper=!S.d.helper;return render()}
@@ -514,7 +521,7 @@ function api(m,p,b){return fetch(p,{method:m,headers:{"Content-Type":"applicatio
 function fail(e){if(e.code===401){TOKEN="";try{localStorage.removeItem("rathway-token")}catch(x){}S.user=null;S.screen="welcome";S.bookings=[];render();return}toast(e.message||"नेटवर्क में दिक्कत")}
 function toLocal(x,me,req){var mine=!req&&x.cust===me;return{id:x.id,mine:mine,drvMe:!!(x.driver&&x.driver.phone===me&&!mine),from:x.from,to:x.to,veh:x.veh,km:x.km,hrs:2,fare:x.fare,pay:x.pay,status:x.status,offer:x.offer,counter:x.counter,rating:x.rating,what:x.what,note:x.note,date:x.date,slot:x.slot,helper:x.helper,track:x.track,fromLL:x.fromLL,toLL:x.toLL,paid:x.paid,driver:x.driver?[x.driver.name,x.driver.num,x.driver.phone]:null,cust:mine?["आप",me]:[req?x.customer:(x.custName||"ग्राहक"),req?x.phone:x.cust]}}
 function sync(){if(!LIVE||!TOKEN||!S.user||S.user.guest)return;var jobs=[api("GET","/api/bookings/mine")];if(S.drv&&S.drv.reg&&S.drv.online)jobs.push(api("GET","/api/driver/requests"));
- Promise.all(jobs).then(function(r){var me=S.user.phone,l=r[0].map(function(x){return toLocal(x,me,false)});(r[1]||[]).forEach(function(x){if(!l.some(function(y){return y.id===x.id}))l.push(toLocal(x,me,true))});
+ Promise.all(jobs).then(function(r){var me=S.user.phone,l=r[0].map(function(x){return toLocal(x,me,false)});try{if(window.ringCheck)window.ringCheck(r[1]||[])}catch(e){}(r[1]||[]).forEach(function(x){if(!l.some(function(y){return y.id===x.id}))l.push(toLocal(x,me,true))});
   var h=JSON.stringify(l);if(h===LASTH)return;var ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;LASTH=h;S.bookings=l;render()}).catch(fail)}
 function startGps(){if(GPS||!navigator.geolocation)return;GPS=navigator.geolocation.watchPosition(function(p){POS={lat:p.coords.latitude,lng:p.coords.longitude}},function(){},{enableHighAccuracy:true,maximumAge:5000})}
 function gpsTick(){if(!LIVE||!TOKEN||!S.user)return;var act=S.bookings.filter(function(b){return b.drvMe&&(b.status==="accepted"||b.status==="ontheway")}),on=S.drv&&S.drv.reg&&S.drv.online;if(!act.length&&!on)return;startGps();if(act.length&&navigator.wakeLock&&!WL)navigator.wakeLock.request("screen").then(function(l){WL=l;l.addEventListener("release",function(){WL=null})}).catch(function(){});if(!POS)return;
@@ -552,10 +559,11 @@ function liveAct(a,b,v){var L=S.login;
  if(a==="login"){if(!/^\d{4}$/.test(L.otp||"")){toast("4 अंकों का OTP डालें");return true}
   api("POST","/api/otp/verify",{phone:L.phone,otp:L.otp,name:L.mode==="register"?(L.name||"").trim():""}).then(function(j){TOKEN=j.token;try{localStorage.setItem("rathway-token",TOKEN)}catch(x){}
    var u=j.user;S.user={phone:u.phone,name:u.name||""};S.tab="home";S.role=(L.mode==="register"&&L.role==="driver")?"driver":"customer";
-   if(u.driver)S.drv={reg:true,name:u.driver.name,veh:u.driver.veh,num:u.driver.num,online:!!u.driver.online};else if(S.user.name&&S.role==="driver")S.reg.name=S.user.name;
+   if(u.driver)S.drv={reg:true,name:u.driver.name,veh:u.driver.veh,num:u.driver.num,online:!!u.driver.online,docs:!!u.driver.docs};else if(S.user.name&&S.role==="driver")S.reg.name=S.user.name;
    S.bookings=[];LASTH="";save();toast("लॉगिन हो गया");sync()}).catch(fail);return true}
  if(a==="register"){var r=S.reg;if(r.name.trim().length<2){toast("अपना नाम डालें");return true}if(r.num.trim().length<6){toast("गाड़ी नंबर डालें");return true}
-  api("POST","/api/driver/register",{name:r.name.trim(),veh:r.veh,num:r.num.trim()}).then(function(){S.drv={reg:true,name:r.name.trim(),veh:r.veh,num:r.num.trim().toUpperCase(),online:false};S.tab="home";save();render();return setOnline(true).then(function(){toast("रजिस्ट्रेशन हो गया। आप Online हैं")},function(e){toast(e.message)})}).catch(fail);return true}
+  api("POST","/api/driver/register",{name:r.name.trim(),veh:r.veh,num:r.num.trim()}).then(function(){S.drv={reg:true,name:r.name.trim(),veh:r.veh,num:r.num.trim().toUpperCase(),online:false};S.tab="home";save();render();toast("रजिस्ट्रेशन हो गया। अब दस्तावेज़ अपलोड करें")}).catch(fail);return true}
+ if(a==="docsup")return uploadDocs();
  if(a==="online"){setOnline(!S.drv.online).then(function(){save();render();sync()}).catch(fail);return true}
  if(a==="book"&&!S.user.guest){var dist=km(S.d.from,S.d.to),vv=veh(S.d.veh),hp=S.d.helper&&!vv.pax,base=fare(S.d.veh,dist,S.d.hrs),sh=!!(S.d.share&&vv.pax>=7);
   if(S.d.offer>0&&S.d.offer<Math.round(base*.6)){toast("भाव बहुत कम है, कृपया बढ़ाएँ");return true}
@@ -572,6 +580,20 @@ function boot(n){fetch("/health",{cache:"no-store"}).then(function(r){return r.o
  if(!TOKEN){S.user=null;S.screen="welcome";S.bookings=[]}render();if(TOKEN)sync();setInterval(sync,5000);setInterval(gpsTick,8000)}).catch(function(){if(n<12)setTimeout(function(){boot(n+1)},5000);else{window.RWFAIL=1;render()}})}
 boot(0);
 render();
+})();
+</script>
+<script>
+(function(){
+if(location.pathname==="/driver"){var m=document.querySelector('link[rel=manifest]');if(m)m.href="/driver-manifest.json";document.title="RATHWAY Driver"}
+var SEEN={},RT=null,AC=null,END=0;
+function unlock(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}}
+["click","touchstart"].forEach(function(e){document.addEventListener(e,unlock,{passive:true})});
+function tone(f,t0,d){try{var o=AC.createOscillator(),g=AC.createGain();o.type="square";o.frequency.value=f;g.gain.setValueAtTime(0.0001,AC.currentTime+t0);g.gain.exponentialRampToValueAtTime(0.5,AC.currentTime+t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+t0+d);o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+t0);o.stop(AC.currentTime+t0+d+0.05)}catch(e){}}
+function once(){if(Date.now()>END){stop();return}tone(880,0,0.18);tone(1175,0.22,0.18);tone(880,0.44,0.18);tone(1175,0.66,0.3);try{navigator.vibrate&&navigator.vibrate([250,120,250,120,250])}catch(e){}}
+function start(){if(RT)return;END=Date.now()+45000;once();RT=setInterval(once,1700)}
+function stop(){if(RT){clearInterval(RT);RT=null}}
+document.addEventListener("click",function(e){var b=e.target&&e.target.closest&&e.target.closest("button");if(RT&&b&&!/^accept|^counter/.test(b.getAttribute("data-act")||"x"))stop()});
+window.ringCheck=function(list){var fresh=false;list.forEach(function(x){if(!SEEN[x.id]){SEEN[x.id]=1;fresh=true}});if(!list.length)stop();else if(fresh)start()};
 })();
 </script>
 <script>

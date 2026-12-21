@@ -65,7 +65,7 @@ function pushNewBooking(bk){
  Object.keys(db.users).forEach(ph=>{const d=db.users[ph].driver;
   if(d&&d.online&&d.approved&&d.veh===bk.veh&&ph!==bk.cust)pushTo(ph,{title:'🚚 नई बुकिंग!',body:`${bk.from} से ${bk.to} · ₹${bk.fare}`,tag:'new-'+bk.id,url:'/'})})}
 const send=(res,c,o)=>{res.writeHead(c,{'Content-Type':'application/json','Access-Control-Allow-Origin':CORS,'Access-Control-Allow-Headers':'Content-Type,Authorization','Access-Control-Allow-Methods':'GET,POST,OPTIONS'});res.end(JSON.stringify(o))};
-const readBody=req=>new Promise((ok,no)=>{let d='';req.raw='';req.on('data',c=>{d+=c;req.raw=d;if(d.length>1e5){no(new Error('big'));req.destroy()}});req.on('end',()=>{try{ok(d?JSON.parse(d):{})}catch(e){no(e)}})});
+const readBody=req=>new Promise((ok,no)=>{let d='';req.raw='';req.on('data',c=>{d+=c;req.raw=d;if(d.length>(req.maxBody||1e5)){no(new Error('big'));req.destroy()}});req.on('end',()=>{try{ok(d?JSON.parse(d):{})}catch(e){no(e)}})});
 const otps=new Map(),hits=new Map(),sse=new Map();
 const rate=(k,n,ms)=>{const now=Date.now(),a=(hits.get(k)||[]).filter(t=>now-t<ms);a.push(now);hits.set(k,a);return a.length<=n};
 const pub=b=>({id:b.id,from:b.from,to:b.to,veh:b.veh,km:b.km,fare:b.fare,offer:b.offer,share:b.share,pay:b.pay,status:b.status,driver:b.driver,counter:b.counter,rating:b.rating,paid:!!b.paid,what:b.what,fromLL:b.fromLL,toLL:b.toLL,note:b.note,date:b.date,slot:b.slot,helper:b.helper,track:`${BASE}/t/${b.tt}`,createdAt:b.createdAt});
@@ -88,7 +88,22 @@ route('POST',/^\/api\/me$/,async(q,r,me,b)=>{db.users[me].name=String(b.name||''
 route('POST',/^\/api\/driver\/register$/,async(q,r,me,b)=>{const n=String(b.name||'').trim(),num=String(b.num||'').trim().toUpperCase();
  if(n.length<2||num.length<6||!b.veh)return send(r,400,{error:'नाम, गाड़ी और नंबर सही भरें'});
  db.users[me].driver={name:n,veh:String(b.veh),num,online:false,approved:process.env.AUTO_APPROVE==='1',lat:null,lng:null};save();send(r,200,db.users[me])});
+
+// ---- ड्राइवर दस्तावेज़ (लाइसेंस, RC, सेल्फ़ी): अलग जगह सुरक्षित, मुख्य डेटा से अलग ----
+const DOCS_DIR=path.join(path.dirname(DB_FILE),'docs');
+async function docsPut(phone,o){const rec={...o,at:Date.now()};
+ if(mongoReady)await require('mongoose').connection.collection('rathway_docs').updateOne({_id:phone},{$set:rec},{upsert:true});
+ else{fs.mkdirSync(DOCS_DIR,{recursive:true});fs.writeFileSync(path.join(DOCS_DIR,phone+'.json'),JSON.stringify(rec))}}
+async function docsGet(phone){
+ if(mongoReady)return await require('mongoose').connection.collection('rathway_docs').findOne({_id:phone});
+ try{return JSON.parse(fs.readFileSync(path.join(DOCS_DIR,phone+'.json'),'utf8'))}catch(e){return null}}
+const okImg=s=>typeof s==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s)&&s.length>2000&&s.length<450000;
+route('POST',/^\/api\/driver\/docs$/,async(q,r,me,b)=>{const d=db.users[me].driver;if(!d)return send(r,403,{error:'पहले ड्राइवर रजिस्ट्रेशन करें'});
+ if(!okImg(b.lic)||!okImg(b.rc)||!okImg(b.selfie))return send(r,400,{error:'तीनों फोटो (लाइसेंस, RC, सेल्फ़ी) सही से चुनें'});
+ await docsPut(me,{lic:b.lic,rc:b.rc,selfie:b.selfie});d.docs=true;d.docsAt=Date.now();save();send(r,200,{ok:true})});
+route('GET',/^\/api\/admin\/docs\/(\d{10})$/,async(q,r,_me,_b,_u,m)=>{if(!adm(q,r))return;const o=await docsGet(m[1]);if(!o)return send(r,404,{error:'दस्तावेज़ नहीं मिले'});send(r,200,{lic:o.lic,rc:o.rc,selfie:o.selfie,at:o.at})});
 route('POST',/^\/api\/driver\/online$/,async(q,r,me,b)=>{const d=db.users[me].driver;if(!d)return send(r,403,{error:'पहले ड्राइवर रजिस्ट्रेशन करें'});
+ if(b.online&&!d.docs&&process.env.REQUIRE_DOCS!=='0')return send(r,403,{error:'पहले लाइसेंस, RC और सेल्फ़ी अपलोड करें'});
  if(b.online&&!d.approved)return send(r,403,{error:'आपका रजिस्ट्रेशन जाँच में है। मंज़ूरी मिलने के बाद ही रिक्वेस्ट आएँगी'});d.online=!!b.online;if(isNum(Math.abs(b.lat)+1,200)){d.lat=b.lat;d.lng=b.lng}save();send(r,200,d)});
 route('GET',/^\/api\/nearby$/,async(q,r,me,b,u)=>{const lat=+u.searchParams.get('lat'),lng=+u.searchParams.get('lng'),v=u.searchParams.get('veh');
  const km=(a,b2,c,d)=>{const x=Math.PI/180,h=Math.sin((c-a)*x/2)**2+Math.cos(a*x)*Math.cos(c*x)*Math.sin((d-b2)*x/2)**2;return 12742*Math.asin(Math.sqrt(h))};
@@ -158,17 +173,18 @@ const PAGE=fs.readFileSync(path.join(__dirname,'track.html'),'utf8');
 route('GET',/^\/t\/(\w+)$/,async(q,r)=>{r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(PAGE)});
 route('GET',/^\/health$/,async(q,r)=>send(r,200,{ok:true,admin:!!ADMIN,sms:!!(process.env.MSG91_AUTHKEY||process.env.FAST2SMS_KEY||process.env.SMS_WEBHOOK),pay:!!(KEYID&&KEYSEC),testOtp:DEV,db:mongoReady?'mongo':'file',push:!!PUSHKEYS,vapid:PUSHKEYS?PUSHKEYS.pub:''}));
 
-const STATIC={'/':'index.html','/index.html':'index.html','/manifest.json':'manifest.json','/sw.js':'sw.js','/admin':'admin.html','/icons/icon-192.png':'icon-192.png','/icons/icon-512.png':'icon-512.png'};
+const STATIC={'/':'index.html','/index.html':'index.html','/manifest.json':'manifest.json','/sw.js':'sw.js','/driver':'index.html','/driver-manifest.json':'driver-manifest.json','/admin':'admin.html','/icons/icon-192.png':'icon-192.png','/icons/icon-512.png':'icon-512.png'};
 const MIME={html:'text/html; charset=utf-8',json:'application/json',js:'text/javascript',png:'image/png'};
 Object.keys(STATIC).forEach(u=>route('GET',new RegExp('^'+u.replace(/[.\/]/g,'\\$&')+'$'),async(q,r)=>{const f=STATIC[u];try{const d=fs.readFileSync(path.join(__dirname,f));
  r.writeHead(200,{'Content-Type':MIME[f.split('.').pop()],'Cache-Control':f==='sw.js'?'no-cache':'public,max-age=300'});r.end(d)}catch(e){send(r,404,{error:'फ़ाइल नहीं मिली'})}}));
-const PUBLIC=/^(\/api\/otp\/|\/api\/track\/|\/t\/|\/health|\/$|\/index\.html$|\/manifest\.json$|\/sw\.js$|\/admin$|\/api\/admin\/|\/api\/razorpay\/|\/icons\/)/;
+const PUBLIC=/^(\/api\/otp\/|\/api\/track\/|\/t\/|\/health|\/$|\/index\.html$|\/manifest\.json$|\/sw\.js$|\/driver$|\/driver-manifest\.json$|\/admin$|\/api\/admin\/|\/api\/razorpay\/|\/icons\/)/;
 const server=http.createServer(async(req,res)=>{
  if(req.method==='OPTIONS')return send(res,204,{});
  const u=new URL(req.url,'http://x');
  try{for(const [m,re,fn] of R){const mm=re.exec(u.pathname);if(m!==req.method||!mm)continue;
   let me=null;if(!PUBLIC.test(u.pathname)){me=authPhone(req);if(!me||!db.users[me])return send(res,401,{error:'पहले लॉगिन करें'})}
   if(!rate('ip'+req.socket.remoteAddress,300,6e4))return send(res,429,{error:'बहुत ज़्यादा अनुरोध'});
+  if(u.pathname==='/api/driver/docs')req.maxBody=1.6e6;
   const body=req.method==='POST'?await readBody(req):{};return await fn(req,res,me,body,u,mm)}
   send(res,404,{error:'नहीं मिला'})}catch(e){console.error(e);send(res,400,{error:'गलत अनुरोध'})}});
 if(require.main===module&&SECRET==='dev-secret-change-me'&&!DEV){console.error('SECRET बदलना ज़रूरी है (या टेस्ट के लिए DEV_OTP=1)');process.exit(1)}
