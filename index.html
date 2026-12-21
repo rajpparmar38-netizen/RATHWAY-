@@ -574,6 +574,22 @@ boot(0);
 render();
 })();
 </script>
+<script>
+(function(){
+var VAPID=null,DONE="",bar=null;
+function u8(b){var p="=".repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,"+").replace(/_/g,"/")),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+function can(){return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window}
+function sub(){return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription().then(function(s){return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID)})})}).then(function(sb){return fetch("/api/push/sub",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({sub:sb.toJSON()})})}).then(function(r){if(r.ok)DONE=TOKEN})}
+function show(on){if(!bar){bar=document.createElement("button");bar.type="button";bar.textContent="\uD83D\uDD14 \u0928\u0908 \u092C\u0941\u0915\u093F\u0902\u0917 \u0915\u0940 \u0938\u0942\u091A\u0928\u093E \u091A\u093E\u0932\u0942 \u0915\u0930\u0947\u0902";bar.style.cssText="position:fixed;left:8px;right:8px;top:8px;z-index:99999;padding:14px;border:0;border-radius:14px;background:#F5B400;color:#0B1F4B;font:700 16px sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.4)";bar.onclick=function(){Notification.requestPermission().then(function(p){if(p==="granted")return sub();}).then(function(){bar.style.display="none"}).catch(function(){})};document.body.appendChild(bar)}bar.style.display=on?"block":"none"}
+function tick(){
+ if(!can()||typeof TOKEN==="undefined"||!TOKEN){if(bar)show(false);return}
+ if(!VAPID){fetch("/health",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.vapid)VAPID=j.vapid}).catch(function(){});return}
+ var p=Notification.permission;
+ if(p==="granted"){show(false);if(DONE!==TOKEN)sub().catch(function(){})}
+ else if(p==="default")show(true);else show(false)}
+setInterval(tick,3000);
+})();
+</script>
 <script>if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script>
 </body>
 </html>
