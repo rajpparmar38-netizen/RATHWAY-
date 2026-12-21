@@ -49,6 +49,21 @@ function notify(phone,text){ // WhatsApp Cloud API
  const m=process.env.WA_TEMPLATE?{type:'template',template:{name:process.env.WA_TEMPLATE,language:{code:'hi'},components:[{type:'body',parameters:[{type:'text',text}]}]}}:{type:'text',text:{body:text}};
  return post(`https://graph.facebook.com/v20.0/${process.env.WA_PHONE_ID}/messages`,{Authorization:'Bearer '+process.env.WA_TOKEN},{messaging_product:'whatsapp',to:'91'+phone,...m})}
 
+
+// ---- Push notifications (web-push). VAPID keys अपने-आप बनती हैं और डेटाबेस में सुरक्षित रहती हैं ----
+let webpush=null,PUSHKEYS=null;
+function initPush(){
+ try{webpush=require('web-push')}catch(e){console.warn('web-push नहीं मिला, नोटिफ़िकेशन बंद हैं');return}
+ let k=process.env.VAPID_PUBLIC&&process.env.VAPID_PRIVATE?{pub:process.env.VAPID_PUBLIC,priv:process.env.VAPID_PRIVATE}:db.locs.vapid;
+ if(!k||!k.pub||!k.priv){const g=webpush.generateVAPIDKeys();k={pub:g.publicKey,priv:g.privateKey};db.locs.vapid=k;save();console.log('नई VAPID keys बनीं')}
+ PUSHKEYS=k;webpush.setVapidDetails(process.env.VAPID_SUBJECT||'mailto:rathway.app@gmail.com',k.pub,k.priv);console.log('Push चालू')}
+function pushTo(phone,payload){
+ if(!webpush||!PUSHKEYS)return;const u=db.users[phone];if(!u||!Array.isArray(u.push)||!u.push.length)return;
+ u.push.slice().forEach(sub=>{webpush.sendNotification(sub,JSON.stringify(payload),{TTL:3600,urgency:'high'}).catch(e=>{
+  if(e.statusCode===404||e.statusCode===410){u.push=u.push.filter(x=>x.endpoint!==sub.endpoint);save()}else console.error('push',e.statusCode||e.message)})})}
+function pushNewBooking(bk){
+ Object.keys(db.users).forEach(ph=>{const d=db.users[ph].driver;
+  if(d&&d.online&&d.approved&&d.veh===bk.veh&&ph!==bk.cust)pushTo(ph,{title:'🚚 नई बुकिंग!',body:`${bk.from} से ${bk.to} · ₹${bk.fare}`,tag:'new-'+bk.id,url:'/'})})}
 const send=(res,c,o)=>{res.writeHead(c,{'Content-Type':'application/json','Access-Control-Allow-Origin':CORS,'Access-Control-Allow-Headers':'Content-Type,Authorization','Access-Control-Allow-Methods':'GET,POST,OPTIONS'});res.end(JSON.stringify(o))};
 const readBody=req=>new Promise((ok,no)=>{let d='';req.raw='';req.on('data',c=>{d+=c;req.raw=d;if(d.length>1e5){no(new Error('big'));req.destroy()}});req.on('end',()=>{try{ok(d?JSON.parse(d):{})}catch(e){no(e)}})});
 const otps=new Map(),hits=new Map(),sse=new Map();
@@ -67,6 +82,8 @@ route('POST',/^\/api\/otp\/verify$/,async(q,r,_,b)=>{const p=String(b.phone||'')
  if(++o.tries>5){otps.delete(p);return send(r,429,{error:'बहुत गलत कोशिशें'})}
  if(String(b.otp)!==o.code)return send(r,400,{error:'OTP गलत है'});otps.delete(p);
  const u=db.users[p]||(db.users[p]={phone:p,name:String(b.name||'').slice(0,40),driver:null,created:Date.now()});save();send(r,200,{token:mkToken(p),user:u})});
+route('POST',/^\/api\/push\/sub$/,async(q,r,me,b)=>{const sub=b&&b.sub;if(!sub||typeof sub.endpoint!=='string'||!sub.keys||!sub.keys.p256dh||!sub.keys.auth)return send(r,400,{error:'सब्सक्रिप्शन गलत है'});
+ const u=db.users[me];u.push=(Array.isArray(u.push)?u.push:[]).filter(x=>x.endpoint!==sub.endpoint);u.push.push({endpoint:sub.endpoint,keys:{p256dh:sub.keys.p256dh,auth:sub.keys.auth}});if(u.push.length>5)u.push=u.push.slice(-5);save();send(r,200,{ok:true})});
 route('POST',/^\/api\/me$/,async(q,r,me,b)=>{db.users[me].name=String(b.name||'').slice(0,40);save();send(r,200,db.users[me])});
 route('POST',/^\/api\/driver\/register$/,async(q,r,me,b)=>{const n=String(b.name||'').trim(),num=String(b.num||'').trim().toUpperCase();
  if(n.length<2||num.length<6||!b.veh)return send(r,400,{error:'नाम, गाड़ी और नंबर सही भरें'});
@@ -80,7 +97,7 @@ route('POST',/^\/api\/bookings$/,async(q,r,me,b)=>{
  if(!b.from||!b.to||!b.veh||!isNum(b.fare,200000)||!isNum(b.km||1,5000))return send(r,400,{error:'बुकिंग की जानकारी अधूरी है'});
  if(db.bookings.filter(x=>x.cust===me&&x.status==='search').length>=5)return send(r,429,{error:'पहले की बुकिंग पूरी होने दें'});
  const bk={id:db.nid++,tt:crypto.randomBytes(8).toString('hex'),cust:me,custName:db.users[me].name,from:String(b.from),to:String(b.to),veh:String(b.veh),km:b.km||0,fare:Math.round(b.fare),offer:!!b.offer,share:!!b.share,fromLL:ll(b.fromLL),toLL:ll(b.toLL),what:String(b.what||'').slice(0,60),note:String(b.note||'').slice(0,200),date:String(b.date||''),slot:String(b.slot||''),helper:!!b.helper,pay:b.pay==='online'?'online':'cash',status:'search',driver:null,counter:0,counterDrv:null,rating:0,createdAt:Date.now()};
- db.bookings.push(bk);save();send(r,201,pub(bk))});
+ db.bookings.push(bk);save();pushNewBooking(bk);send(r,201,pub(bk))});
 route('GET',/^\/api\/bookings\/mine$/,async(q,r,me)=>send(r,200,db.bookings.filter(x=>x.cust===me||(x.driver&&x.driver.phone===me)).reverse().map(x=>({...pub(x),cust:x.cust,custName:x.custName}))));
 route('GET',/^\/api\/driver\/requests$/,async(q,r,me)=>{const d=db.users[me].driver;if(!d||!d.online||!d.approved)return send(r,200,[]);
  send(r,200,db.bookings.filter(x=>x.status==='search'&&x.veh===d.veh&&x.cust!==me).map(x=>({...pub(x),customer:x.custName||'ग्राहक',phone:x.cust})))});
@@ -91,13 +108,13 @@ const find=(me,id,who)=>{const b=db.bookings.find(x=>x.id===+id);if(!b)return nu
  if(who==='cust'&&b.cust!==me)return null;if(who==='drv'&&!(b.driver&&b.driver.phone===me))return null;return b};
 function assign(b,d){b.driver=d;b.status='accepted';b.counter=0;b.counterDrv=null;save();
  const link=`${BASE}/t/${b.tt}`,txt=`RATHWAY बुकिंग #${b.id}: ${b.from} से ${b.to}. ड्राइवर ${d.name} (${d.num}, ${d.phone}). लाइव ट्रैकिंग: ${link}`;
- notify(b.cust,txt);notify(d.phone,`नई बुकिंग #${b.id}: ${b.from} से ${b.to}, ग्राहक ${b.cust}. ट्रैकिंग: ${link}`)}
+ pushTo(b.cust,{title:'✅ ड्राइवर मिल गया',body:`${d.name} (${d.num}) आ रहे हैं`,tag:'bk-'+b.id,url:'/'});notify(b.cust,txt);notify(d.phone,`नई बुकिंग #${b.id}: ${b.from} से ${b.to}, ग्राहक ${b.cust}. ट्रैकिंग: ${link}`)}
 route('POST',/^\/api\/bookings\/(\d+)\/accept$/,async(q,r,me,_b,_u,m)=>{const d=db.users[me].driver,b=db.bookings.find(x=>x.id===+m[1]);
  if(!d||!b)return send(r,404,{error:'नहीं मिला'});if(!d.approved)return send(r,403,{error:'पहले रजिस्ट्रेशन की मंज़ूरी चाहिए'});if(b.cust===me)return send(r,409,{error:'अपनी बुकिंग खुद स्वीकार नहीं कर सकते'});if(b.status!=='search'||b.veh!==d.veh)return send(r,409,{error:'यह बुकिंग अब उपलब्ध नहीं'});
  assign(b,{name:d.name,num:d.num,phone:me});send(r,200,pub(b))});
 route('POST',/^\/api\/bookings\/(\d+)\/counter$/,async(q,r,me,bd,_u,m)=>{const d=db.users[me].driver,b=db.bookings.find(x=>x.id===+m[1]);
  if(!d||!d.approved||!b||b.status!=='search'||b.veh!==d.veh)return send(r,409,{error:'अभी भाव नहीं भेज सकते'});if(!isNum(bd.price,200000))return send(r,400,{error:'सही भाव लिखें'});
- b.counter=Math.round(bd.price);b.counterDrv={name:d.name,num:d.num,phone:me};save();notify(b.cust,`RATHWAY #${b.id}: ड्राइवर ${d.name} ने ₹${b.counter} का भाव भेजा है। ऐप में मंज़ूर करें।`);send(r,200,pub(b))});
+ b.counter=Math.round(bd.price);b.counterDrv={name:d.name,num:d.num,phone:me};save();pushTo(b.cust,{title:'💰 ड्राइवर का नया भाव',body:`₹${b.counter} · ऐप में मंज़ूर करें`,tag:'bk-'+b.id,url:'/'});notify(b.cust,`RATHWAY #${b.id}: ड्राइवर ${d.name} ने ₹${b.counter} का भाव भेजा है। ऐप में मंज़ूर करें।`);send(r,200,pub(b))});
 route('POST',/^\/api\/bookings\/(\d+)\/counter\/(accept|reject)$/,async(q,r,me,_b,_u,m)=>{const b=find(me,m[1],'cust');if(!b||!b.counter)return send(r,404,{error:'कोई भाव नहीं आया'});
  if(m[2]==='accept'){b.fare=b.counter;b.offer=true;assign(b,b.counterDrv)}else{b.counter=0;b.counterDrv=null;save()}send(r,200,pub(b))});
 route('POST',/^\/api\/bookings\/(\d+)\/pay\/order$/,async(q,r,me,_b,_u,m)=>{const b=find(me,m[1],'cust');
@@ -124,10 +141,10 @@ route('GET',/^\/api\/admin\/users$/,async(q,r)=>{if(!adm(q,r))return;const cnt={
 route('POST',/^\/api\/admin\/drivers\/(\d+)\/(approve|reject)$/,async(q,r,_me,_b,_u,m)=>{if(!adm(q,r))return;const u=db.users[m[1]];if(!u||!u.driver)return send(r,404,{error:'नहीं मिला'});
  u.driver.approved=m[2]==='approve';if(!u.driver.approved)u.driver.online=false;save();if(u.driver.approved)notify(m[1],'RATHWAY: आपका ड्राइवर रजिस्ट्रेशन मंज़ूर हो गया। अब ऐप में Online होकर रिक्वेस्ट लें।');send(r,200,{ok:true})});
 const step=(from,to)=>async(q,r,me,_b,_u,m)=>{const b=find(me,m[1],'drv');if(!b||b.status!==from)return send(r,409,{error:'अभी यह नहीं हो सकता'});
- b.status=to;save();notify(b.cust,to==='ontheway'?`RATHWAY #${b.id}: सफ़र शुरू हो गया।`:`RATHWAY #${b.id}: सफ़र पूरा हुआ। धन्यवाद!`);send(r,200,pub(b))};
+ b.status=to;save();pushTo(b.cust,{title:to==='ontheway'?'🚚 सफ़र शुरू हो गया':'🎉 सफ़र पूरा हुआ',body:`RATHWAY बुकिंग #${b.id}`,tag:'bk-'+b.id,url:'/'});notify(b.cust,to==='ontheway'?`RATHWAY #${b.id}: सफ़र शुरू हो गया।`:`RATHWAY #${b.id}: सफ़र पूरा हुआ। धन्यवाद!`);send(r,200,pub(b))};
 route('POST',/^\/api\/bookings\/(\d+)\/start$/,step('accepted','ontheway'));route('POST',/^\/api\/bookings\/(\d+)\/end$/,step('ontheway','done'));
 route('POST',/^\/api\/bookings\/(\d+)\/cancel$/,async(q,r,me,_b,_u,m)=>{const b=find(me,m[1],'cust')||find(me,m[1],'drv');
- if(!b||!['search','accepted'].includes(b.status))return send(r,409,{error:'अब रद्द नहीं हो सकती'});b.status='cancelled';save();if(b.driver)notify(b.driver.phone,`बुकिंग #${b.id} रद्द हो गई।`);send(r,200,pub(b))});
+ if(!b||!['search','accepted'].includes(b.status))return send(r,409,{error:'अब रद्द नहीं हो सकती'});b.status='cancelled';save();if(b.driver)pushTo(b.driver.phone,{title:'❌ बुकिंग रद्द',body:`बुकिंग #${b.id} रद्द हो गई`,tag:'bk-'+b.id,url:'/'});if(b.driver)notify(b.driver.phone,`बुकिंग #${b.id} रद्द हो गई।`);send(r,200,pub(b))});
 route('POST',/^\/api\/bookings\/(\d+)\/rate$/,async(q,r,me,bd,_u,m)=>{const b=find(me,m[1],'cust'),s=Math.round(+bd.stars);if(!b||b.status!=='done'||!(s>=1&&s<=5))return send(r,400,{error:'रेटिंग नहीं दे सकते'});b.rating=s;save();send(r,200,pub(b))});
 route('POST',/^\/api\/bookings\/(\d+)\/location$/,async(q,r,me,bd,_u,m)=>{const b=find(me,m[1],'drv');
  if(!b||!['accepted','ontheway'].includes(b.status)||!(Math.abs(bd.lat)<=90&&Math.abs(bd.lng)<=180))return send(r,409,{error:'लोकेशन नहीं ले सकते'});
@@ -139,7 +156,7 @@ route('GET',/^\/api\/track\/(\w+)\/stream$/,async(q,r,_me,_b,_u,m)=>{const b=db.
  const a=sse.get(b.tt)||[];a.push(r);sse.set(b.tt,a);q.on('close',()=>sse.set(b.tt,(sse.get(b.tt)||[]).filter(x=>x!==r)))});
 const PAGE=fs.readFileSync(path.join(__dirname,'track.html'),'utf8');
 route('GET',/^\/t\/(\w+)$/,async(q,r)=>{r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(PAGE)});
-route('GET',/^\/health$/,async(q,r)=>send(r,200,{ok:true,admin:!!ADMIN,sms:!!(process.env.MSG91_AUTHKEY||process.env.FAST2SMS_KEY||process.env.SMS_WEBHOOK),pay:!!(KEYID&&KEYSEC),testOtp:DEV,db:mongoReady?'mongo':'file'}));
+route('GET',/^\/health$/,async(q,r)=>send(r,200,{ok:true,admin:!!ADMIN,sms:!!(process.env.MSG91_AUTHKEY||process.env.FAST2SMS_KEY||process.env.SMS_WEBHOOK),pay:!!(KEYID&&KEYSEC),testOtp:DEV,db:mongoReady?'mongo':'file',push:!!PUSHKEYS,vapid:PUSHKEYS?PUSHKEYS.pub:''}));
 
 const STATIC={'/':'index.html','/index.html':'index.html','/manifest.json':'manifest.json','/sw.js':'sw.js','/admin':'admin.html','/icons/icon-192.png':'icon-192.png','/icons/icon-512.png':'icon-512.png'};
 const MIME={html:'text/html; charset=utf-8',json:'application/json',js:'text/javascript',png:'image/png'};
@@ -155,5 +172,5 @@ const server=http.createServer(async(req,res)=>{
   const body=req.method==='POST'?await readBody(req):{};return await fn(req,res,me,body,u,mm)}
   send(res,404,{error:'नहीं मिला'})}catch(e){console.error(e);send(res,400,{error:'गलत अनुरोध'})}});
 if(require.main===module&&SECRET==='dev-secret-change-me'&&!DEV){console.error('SECRET बदलना ज़रूरी है (या टेस्ट के लिए DEV_OTP=1)');process.exit(1)}
-if(require.main===module)initDb().then(()=>server.listen(PORT,()=>console.log('RATHWAY backend चालू: '+BASE))).catch(e=>{console.error('डेटाबेस नहीं जुड़ा:',e.message);process.exit(1)});
+if(require.main===module)initDb().then(()=>{initPush();return server.listen(PORT,()=>console.log('RATHWAY backend चालू: '+BASE))}).catch(e=>{console.error('डेटाबेस नहीं जुड़ा:',e.message);process.exit(1)});
 module.exports=server;
