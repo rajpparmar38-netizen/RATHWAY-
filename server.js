@@ -107,7 +107,7 @@ route('POST',/^\/api\/driver\/online$/,async(q,r,me,b)=>{const d=db.users[me].dr
  if(b.online&&!d.approved)return send(r,403,{error:'आपका रजिस्ट्रेशन जाँच में है। मंज़ूरी मिलने के बाद ही रिक्वेस्ट आएँगी'});d.online=!!b.online;if(isNum(Math.abs(b.lat)+1,200)){d.lat=b.lat;d.lng=b.lng}save();send(r,200,d)});
 route('GET',/^\/api\/nearby$/,async(q,r,me,b,u)=>{const lat=+u.searchParams.get('lat'),lng=+u.searchParams.get('lng'),v=u.searchParams.get('veh');
  const km=(a,b2,c,d)=>{const x=Math.PI/180,h=Math.sin((c-a)*x/2)**2+Math.cos(a*x)*Math.cos(c*x)*Math.sin((d-b2)*x/2)**2;return 12742*Math.asin(Math.sqrt(h))};
- const l=Object.values(db.users).filter(x=>x.driver&&x.driver.online&&x.driver.approved&&x.driver.lat!=null&&(!v||x.driver.veh===v)).map(x=>({name:x.driver.name,veh:x.driver.veh,km:Math.round(km(lat,lng,x.driver.lat,x.driver.lng)*10)/10})).sort((a,b2)=>a.km-b2.km).slice(0,10);send(r,200,l)});
+ const l=Object.values(db.users).filter(x=>x.driver&&x.driver.online&&x.driver.approved&&x.driver.lat!=null&&(!v||x.driver.veh===v)).map(x=>({name:x.driver.name,veh:x.driver.veh,km:Math.round(km(lat,lng,x.driver.lat,x.driver.lng)*10)/10,lat:Math.round(x.driver.lat*1e4)/1e4,lng:Math.round(x.driver.lng*1e4)/1e4})).sort((a,b2)=>a.km-b2.km).slice(0,10);send(r,200,l)});
 route('POST',/^\/api\/bookings$/,async(q,r,me,b)=>{
  if(!b.from||!b.to||!b.veh||!isNum(b.fare,200000)||!isNum(b.km||1,5000))return send(r,400,{error:'बुकिंग की जानकारी अधूरी है'});
  if(db.bookings.filter(x=>x.cust===me&&x.status==='search').length>=5)return send(r,429,{error:'पहले की बुकिंग पूरी होने दें'});
