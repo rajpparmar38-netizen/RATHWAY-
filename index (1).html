@@ -21,6 +21,11 @@ button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.lvwrap{position:relative;margin:12px 0}.lvmap{height:270px;border-radius:16px;overflow:hidden;background:#dfe8f2;border:1px solid var(--line)}
+.lvcap{position:absolute;left:10px;right:10px;bottom:10px;z-index:500;background:rgba(11,31,75,.93);color:#F5B400;border-radius:12px;padding:10px 12px;font-weight:700;font-size:14px;line-height:1.35}
+.lvi{background:none!important;border:0!important}.lvi span{display:flex;width:44px;height:44px;border-radius:50%;background:#F5B400;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45);align-items:center;justify-content:center;font-size:24px}
+.lvi.pin span{background:#16a34a;width:38px;height:38px;font-size:20px}.lvi.flag span{background:#dc2626;width:38px;height:38px;font-size:20px}
+.lvi.me span{width:20px;height:20px;background:#2563eb;border:3px solid #fff;font-size:0;animation:lvp 1.6s infinite}@keyframes lvp{0%{box-shadow:0 0 0 0 rgba(37,99,235,.6)}100%{box-shadow:0 0 0 22px rgba(37,99,235,0)}}
 </style>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#0b1f4b">
@@ -308,7 +313,7 @@ function homeView(){
  return '<div class="hh"><div class="loc"><div class="row"><span class="avatar">'+av()+'</span><div><small>आपकी लोकेशन</small><select class="in locsel" data-sel="city" aria-label="आपका शहर">'+opts(CITY)+'</select></div></div></div>'+
  '<input class="search" id="srch" type="search" placeholder="गाड़ी खोजें: Pickup, Truck, JCB..." aria-label="गाड़ी खोजें" data-in="q" value="'+esc(S.d.q)+'"></div>'+
  (act?'<div class="card"><div class="row sp"><b>'+esc(act.from)+' → '+esc(act.to)+'</b><span class="pill '+STAT[act.status][1]+'">'+STAT[act.status][0]+'</span></div><button class="btn alt" data-act="tab" data-v="my">बुकिंग देखें</button></div>':'')+
- '<div class="h2">क्या बुक करना है?</div><div class="row"><button class="opt" data-act="grp" data-v="g" aria-pressed="'+(S.d.grp==="g")+'">माल ढुलाई</button><button class="opt" data-act="grp" data-v="t" aria-pressed="'+(S.d.grp==="t")+'">यात्रा (सवारी)</button></div>'+(S.d.grp==="t"?'<label class="f" for="hp">यात्री कितने हैं?<select class="in" id="hp" data-sel="hpax">'+paxSel('hp',S.d.pax)+'</select></label><p class="note">'+S.d.pax+' यात्री के हिसाब से सही गाड़ियाँ नीचे दिख रही हैं।</p>':'')+'<div class="tiles" id="vlist">'+homeList()+'</div>'+
+ (LIVE&&TOKEN?'<div class="lvwrap"><div class="lvmap" id="nbmap"></div><div class="lvcap" id="nbcap">आस-पास की गाड़ियाँ खोज रहे हैं…</div></div>':'')+'<div class="h2">क्या बुक करना है?</div><div class="row"><button class="opt" data-act="grp" data-v="g" aria-pressed="'+(S.d.grp==="g")+'">माल ढुलाई</button><button class="opt" data-act="grp" data-v="t" aria-pressed="'+(S.d.grp==="t")+'">यात्रा (सवारी)</button></div>'+(S.d.grp==="t"?'<label class="f" for="hp">यात्री कितने हैं?<select class="in" id="hp" data-sel="hpax">'+paxSel('hp',S.d.pax)+'</select></label><p class="note">'+S.d.pax+' यात्री के हिसाब से सही गाड़ियाँ नीचे दिख रही हैं।</p>':'')+'<div class="tiles" id="vlist">'+homeList()+'</div>'+
  retDeals()+'<div class="h2">पास में उपलब्ध</div>'+nearList().map(function(n){return '<div class="near"><span class="badge">'+n[1].slice(0,2).toUpperCase()+'</span><div style="flex:1"><b>'+n[0]+'</b><small>'+n[1]+' · '+n[2]+'</small></div><b class="stars">★ '+n[3]+'</b></div>'}).join("")+
  '<p class="note">'+(LIVE?"बुकिंग करते ही आस-पास के ड्राइवरों को रिक्वेस्ट जाएगी।":"पास के ड्राइवरों की यह सूची सिर्फ़ डेमो है।")+'</p>'}
 function bookView(){
@@ -374,7 +379,7 @@ function bookingCard(b,forDriver){
  }else if(b.driver){
   out+='<hr><div class="kv"><span>ड्राइवर</span><b>'+esc(b.driver[0])+'</b></div><div class="kv"><span>गाड़ी नंबर</span><b>'+esc(b.driver[1])+'</b></div><div class="kv"><span>फ़ोन</span><b>'+esc(b.driver[2])+'</b></div>';
  }
- if(forDriver&&b.cust&&b.status!=="search"&&b.status!=="cancelled"){var cw=encodeURIComponent('नमस्ते '+b.cust[0]+', RATHWAY बुकिंग #'+b.id+' ('+b.from+' से '+b.to+') मैंने स्वीकार की है। मैं आ रहा हूँ। ट्रैकिंग: '+(b.track||location.href));out+='<div class="qa"><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/91'+String(b.cust[1]).replace(/\D/g,'')+'?text='+cw+'">💬 ग्राहक को WhatsApp</a></div>'}
+ if(forDriver&&b.cust&&b.status!=="search"&&b.status!=="cancelled"){var cw=encodeURIComponent('नमस्ते '+b.cust[0]+', RATHWAY बुकिंग #'+b.id+' ('+b.from+' से '+b.to+') मैंने स्वीकार की है। मैं आ रहा हूँ। ट्रैकिंग: '+(b.track||location.href));out+='<div class="qa"><a class="btn" href="tel:+91'+String(b.cust[1]).replace(/\D/g,'').slice(-10)+'">📞 ग्राहक को कॉल करें</a><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/91'+String(b.cust[1]).replace(/\D/g,'')+'?text='+cw+'">💬 ग्राहक को WhatsApp</a></div>'}
  out+=tracker(b);
  return {head:out,id:b.id,b:b}
 }
@@ -390,7 +395,7 @@ function myBookings(){
   if(b.status==="search"||b.status==="accepted")act+='<button class="btn bad" data-act="cancel" data-id="'+b.id+'">बुकिंग रद्द करें</button>';
   var ph=b.driver?String(b.driver[2]).replace(/\s/g,''):'';
   if(b.driver&&(b.status==="accepted"||b.status==="ontheway")){var wt=encodeURIComponent('RATHWAY बुकिंग #'+b.id+': '+b.from+' से '+b.to+'. ड्राइवर '+b.driver[0]+', गाड़ी '+b.driver[1]+', फ़ोन '+b.driver[2]+'. लाइव ट्रैकिंग: '+(b.track||location.href));
-   act+='<div class="qa">'+(b.track?'<a class="btn" target="_blank" rel="noopener" href="'+b.track+'">🗺️ लाइव मैप खोलें</a>':'')+'<a class="btn alt" href="tel:'+ph+'">📞 ड्राइवर को कॉल</a><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/?text='+wt+'">WhatsApp पर ट्रिप शेयर</a><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/91'+ph+'?text='+wt+'">💬 ड्राइवर को WhatsApp</a>'+'<button class="btn alt" data-act="trust" data-id="'+b.id+'">🛡️ भरोसेमंद को भेजें'+(trustNum()?' (…'+trustNum().slice(-4)+')':'')+'</button>'+(trustNum()?'<button class="btn alt" data-act="trustset" data-id="'+b.id+'">✏️ नंबर बदलें</button>':'')+'<a class="btn bad" href="tel:112">🆘 SOS 112</a></div>'}
+   act+=trkMap(b)+'<div class="qa">'+(b.track?'<a class="btn" target="_blank" rel="noopener" href="'+b.track+'">🗺️ लाइव मैप खोलें</a>':'')+'<a class="btn" href="tel:+91'+ph.replace(/\D/g,'').slice(-10)+'">📞 ड्राइवर को कॉल करें</a><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/?text='+wt+'">WhatsApp पर ट्रिप शेयर</a><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/91'+ph+'?text='+wt+'">💬 ड्राइवर को WhatsApp</a>'+'<button class="btn alt" data-act="trust" data-id="'+b.id+'">🛡️ भरोसेमंद को भेजें'+(trustNum()?' (…'+trustNum().slice(-4)+')':'')+'</button>'+(trustNum()?'<button class="btn alt" data-act="trustset" data-id="'+b.id+'">✏️ नंबर बदलें</button>':'')+'<a class="btn bad" href="tel:112">🆘 SOS 112</a></div>'}
   if(b.pay==="online"&&(b.status==="accepted"||b.status==="ontheway"||b.status==="done"))act+=b.paid?'<p class="note">✅ ऑनलाइन भुगतान हो गया</p>':'<button class="btn" data-act="payrz" data-id="'+b.id+'">💳 अभी भुगतान करें ('+inr(b.fare)+')</button>';
   if(b.status==="done")act+=b.rating?'<p class="note">आपकी रेटिंग: '+'★'.repeat(b.rating)+'</p>':'<p class="note">ड्राइवर को रेटिंग दें</p><div class="qa">'+[1,2,3,4,5].map(function(n){return '<button class="btn alt" data-act="rate'+n+'" data-id="'+b.id+'" aria-label="'+n+' स्टार">'+n+'★</button>'}).join("")+'</div>';
   if(b.status==="done"||b.status==="cancelled")act+='<button class="btn" data-act="again" data-id="'+b.id+'">🔁 यही रूट फिर से बुक करें</button>';
@@ -412,6 +417,7 @@ function docsCard(){
 function shrink(file){return new Promise(function(ok,no){var fr=new FileReader();fr.onerror=no;fr.onload=function(){var im=new Image();im.onerror=no;im.onload=function(){var m=760,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",0.6))};im.src=fr.result};fr.readAsDataURL(file)})}
 document.addEventListener("change",function(e){var t=e.target;if(!t||!t.getAttribute||!t.getAttribute("data-doc")||!t.files||!t.files[0])return;var k=t.getAttribute("data-doc");shrink(t.files[0]).then(function(u){DOCS[k]=u;var l=t.closest("label");if(l&&l.innerHTML.indexOf("चुनी गई")<0)l.firstChild.textContent+=" ✅ चुनी गई"}).catch(function(){toast("फोटो नहीं खुली, दोबारा चुनें")})});
 function uploadDocs(){if(!DOCS.lic||!DOCS.rc||!DOCS.selfie){toast("तीनों फोटो चुनें");return true}toast("अपलोड हो रहा है...");api("POST","/api/driver/docs",{lic:DOCS.lic,rc:DOCS.rc,selfie:DOCS.selfie}).then(function(){S.drv.docs=true;DOCS={};save();toast("दस्तावेज़ जमा हो गए। मंज़ूरी का इंतज़ार करें");render()}).catch(fail);return true}
+function trkMap(b){var m=/\/t\/(\w+)/.exec(b.track||"");if(!m)return"";return '<div class="lvwrap"><div class="lvmap" id="tk-'+b.id+'" data-tt="'+m[1]+'"></div><div class="lvcap" id="tkc-'+b.id+'">गाड़ी की लोकेशन खोज रहे हैं…</div></div>'}
 function drvHome(){
  var d=S.drv,v=veh(d.veh);
  var active=S.bookings.filter(function(b){return isMyTrip(b)&&(b.status==="accepted"||b.status==="ontheway")})[0];
@@ -523,10 +529,13 @@ function toLocal(x,me,req){var mine=!req&&x.cust===me;return{id:x.id,mine:mine,d
 function sync(){if(!LIVE||!TOKEN||!S.user||S.user.guest)return;var jobs=[api("GET","/api/bookings/mine")];if(S.drv&&S.drv.reg&&S.drv.online)jobs.push(api("GET","/api/driver/requests"));
  Promise.all(jobs).then(function(r){var me=S.user.phone,l=r[0].map(function(x){return toLocal(x,me,false)});try{if(window.ringCheck)window.ringCheck(r[1]||[])}catch(e){}(r[1]||[]).forEach(function(x){if(!l.some(function(y){return y.id===x.id}))l.push(toLocal(x,me,true))});
   var h=JSON.stringify(l);if(h===LASTH)return;var ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;LASTH=h;S.bookings=l;render()}).catch(fail)}
-function startGps(){if(GPS||!navigator.geolocation)return;GPS=navigator.geolocation.watchPosition(function(p){POS={lat:p.coords.latitude,lng:p.coords.longitude}},function(){},{enableHighAccuracy:true,maximumAge:5000})}
-function gpsTick(){if(!LIVE||!TOKEN||!S.user)return;var act=S.bookings.filter(function(b){return b.drvMe&&(b.status==="accepted"||b.status==="ontheway")}),on=S.drv&&S.drv.reg&&S.drv.online;if(!act.length&&!on)return;startGps();if(act.length&&navigator.wakeLock&&!WL)navigator.wakeLock.request("screen").then(function(l){WL=l;l.addEventListener("release",function(){WL=null})}).catch(function(){});if(!POS)return;
- if(on)api("POST","/api/driver/online",{online:true,lat:POS.lat,lng:POS.lng}).catch(function(){});act.forEach(function(b){api("POST","/api/bookings/"+b.id+"/location",POS).catch(function(){})})}
-function setOnline(on){startGps();return api("POST","/api/driver/online",{online:on,lat:POS?POS.lat:undefined,lng:POS?POS.lng:undefined}).then(function(){S.drv.online=on})}
+var GPSWARN=0;
+function gpsErr(e){if(e&&e.code===1&&!GPSWARN){GPSWARN=1;toast("लोकेशन की अनुमति दें, तभी आपकी गाड़ी मैप पर दिखेगी")}}
+function setPos(p){POS={lat:p.coords.latitude,lng:p.coords.longitude,t:Date.now()}}
+function startGps(){if(GPS||!navigator.geolocation)return;GPS=navigator.geolocation.watchPosition(setPos,gpsErr,{enableHighAccuracy:true,maximumAge:3000,timeout:15000})}
+function gpsTick(){if(!LIVE||!TOKEN||!S.user)return;var act=S.bookings.filter(function(b){return b.drvMe&&(b.status==="accepted"||b.status==="ontheway")}),on=S.drv&&S.drv.reg&&S.drv.online;if(!act.length&&!on)return;startGps();if(act.length&&navigator.wakeLock&&!WL)navigator.wakeLock.request("screen").then(function(l){WL=l;l.addEventListener("release",function(){WL=null})}).catch(function(){});if(!navigator.geolocation)return;
+ navigator.geolocation.getCurrentPosition(function(p){setPos(p);if(on)api("POST","/api/driver/online",{online:true,lat:POS.lat,lng:POS.lng}).catch(function(){});act.forEach(function(b){api("POST","/api/bookings/"+b.id+"/location",{lat:POS.lat,lng:POS.lng}).catch(function(){})})},gpsErr,{enableHighAccuracy:true,maximumAge:3000,timeout:10000})}
+function setOnline(on){startGps();var f=POS&&Date.now()-(POS.t||0)<30000;return api("POST","/api/driver/online",{online:on,lat:f?POS.lat:undefined,lng:f?POS.lng:undefined}).then(function(){S.drv.online=on;if(on)setTimeout(gpsTick,1500)})}
 function loadRzp(){return new Promise(function(ok,no){if(window.Razorpay)return ok();var s=document.createElement("script");s.src="https://checkout.razorpay.com/v1/checkout.js";s.onload=ok;s.onerror=function(){no(new Error("पेमेंट पेज नहीं खुला, इंटरनेट जाँचें"))};document.head.appendChild(s)})}
 function addPlace(n,la,ln,save2){var o=PLACES[n];if(o&&(Math.abs(o[0]-la)>.002||Math.abs(o[1]-ln)>.002))n=n+" ("+la.toFixed(3)+","+ln.toFixed(3)+")";var first=!PLACES[n];PLACES[n]=[la,ln];
  var g=PGRP.filter(function(x){return x[0]==="📍 आपके चुने स्थान"})[0];if(!g){g=["📍 आपके चुने स्थान",[]];PGRP.unshift(g)}if(g[1].indexOf(n)<0)g[1].push(n);
@@ -580,6 +589,48 @@ function boot(n){fetch("/health",{cache:"no-store"}).then(function(r){return r.o
  if(!TOKEN){S.user=null;S.screen="welcome";S.bookings=[]}render();if(TOKEN)sync();setInterval(sync,5000);setInterval(gpsTick,8000)}).catch(function(){if(n<12)setTimeout(function(){boot(n+1)},5000);else{window.RWFAIL=1;render()}})}
 boot(0);
 render();
+window.RW={get TOKEN(){return TOKEN},get LIVE(){return LIVE},get POS(){return POS},get CITY(){return CITY},get S(){return S},api:api,loadLeaflet:loadLeaflet,startGps:startGps,PLACES:PLACES,render:render,save:save,sync:sync,VEH:VEH};
+})();
+</script>
+<script>
+(function(){
+var EMO={pickup:"\uD83D\uDEFB",tempo:"\uD83D\uDE90",truck:"\uD83D\uDE9A",tractor:"\uD83D\uDE9C",jcb:"\uD83C\uDFD7\uFE0F",taxi:"\uD83D\uDE95",swift:"\uD83D\uDE97",scorpio:"\uD83D\uDE99",jeep:"\uD83D\uDE99",eeco:"\uD83D\uDE90",ertiga:"\uD83D\uDE97",bolero:"\uD83D\uDE99",tavera:"\uD83D\uDE99",innova:"\uD83D\uDE97",traveller:"\uD83D\uDE8C"};
+var LAST=[];
+function ic(e,c){return L.divIcon({className:"lvi "+(c||""),html:"<span>"+e+"</span>",iconSize:[44,44],iconAnchor:[22,22]})}
+function km(a,b,c,d){var x=Math.PI/180,h=Math.sin((c-a)*x/2)*Math.sin((c-a)*x/2)+Math.cos(a*x)*Math.cos(c*x)*Math.sin((d-b)*x/2)*Math.sin((d-b)*x/2);return 12742*Math.asin(Math.sqrt(h))}
+function glide(mk,to){var from=mk.getLatLng();if(!mk._set){mk.setLatLng(to);mk._set=1;return}var t0=Date.now(),D=2800;if(mk._raf)cancelAnimationFrame(mk._raf);(function f(){var k=Math.min(1,(Date.now()-t0)/D);mk.setLatLng([from.lat+(to[0]-from.lat)*k,from.lng+(to[1]-from.lng)*k]);if(k<1)mk._raf=requestAnimationFrame(f)})()}
+function base(el,c){el._m=L.map(el,{zoomControl:false,attributionControl:false}).setView(c,14);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(el._m);el._mk={};setTimeout(function(){try{el._m.invalidateSize()}catch(e){}},300)}
+function cen(){return window.RW.POS?[window.RW.POS.lat,window.RW.POS.lng]:(window.RW.PLACES[window.RW.CITY]||[23.842,73.714])}
+function draw(el){var m=el._m,seen={};
+ LAST.forEach(function(d,i){var key=d.name+"|"+d.veh+"|"+i;seen[key]=1;var p=[d.lat,d.lng];var vn=(window.RW.VEH.filter(function(x){return x.k===d.veh})[0]||{n:d.veh}).n,ph="<b>"+(EMO[d.veh]||"")+" "+vn+"</b><br>"+String(d.name||"ड्राइवर").replace(/[<>&]/g,"")+"<br>"+d.km+" km दूर · "+(d.ago<30?"\uD83D\uDFE2 अभी live":"\uD83D\uDFE1 "+d.ago+" सेकंड पहले");if(!el._mk[key])el._mk[key]=L.marker(p,{icon:ic(EMO[d.veh]||"\uD83D\uDE9A"),riseOnHover:true}).addTo(m).bindPopup(ph);else el._mk[key].setPopupContent(ph);glide(el._mk[key],p)});
+ Object.keys(el._mk).forEach(function(k){if(k!=="me"&&!seen[k]){m.removeLayer(el._mk[k]);delete el._mk[k]}});
+ var c=cen();if(!el._mk.me)el._mk.me=L.marker(c,{icon:ic("","me"),interactive:false}).addTo(m);else el._mk.me.setLatLng(c);
+ var cap=document.getElementById("nbcap");if(cap)cap.textContent=LAST.length?("\uD83D\uDE9A "+LAST.length+" गाड़ी पास में · सबसे पास "+LAST[0].km+" km"):"अभी पास में कोई गाड़ी live नहीं है";
+ if(!el._fit){el._fit=1;var pts=[c].concat(LAST.map(function(d){return[d.lat,d.lng]}));if(pts.length>1)m.fitBounds(pts,{padding:[50,50],maxZoom:15});else m.setView(c,14)}}
+function nb(el){
+ if(!el._m){base(el,cen());window.RW.startGps();draw(el)}
+ if(Date.now()-(el._t||0)>6000){el._t=Date.now();var c=cen();window.RW.api("GET","/api/nearby?lat="+c[0]+"&lng="+c[1]).then(function(l){LAST=l||[];if(document.body.contains(el))draw(el)}).catch(function(){})}}
+function trk(el){
+ var tt=el.getAttribute("data-tt"),id=el.id.replace("tk-","");
+ if(!el._m){base(el,cen())}
+ if(Date.now()-(el._t||0)<4000)return;el._t=Date.now();
+ fetch("/api/track/"+tt,{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
+  if(!document.body.contains(el)||!j||j.error)return;var m=el._m,pts=[],cap=document.getElementById("tkc-"+id);
+  if(j.fromLL){if(!el._mk.p)el._mk.p=L.marker(j.fromLL,{icon:ic("\uD83D\uDCCD","pin"),interactive:false}).addTo(m);pts.push(j.fromLL)}
+  if(j.toLL){if(!el._mk.f)el._mk.f=L.marker(j.toLL,{icon:ic("\uD83C\uDFC1","flag"),interactive:false}).addTo(m);pts.push(j.toLL)}
+  if(j.loc){var dp=[j.loc.lat,j.loc.lng];if(!el._mk.d)el._mk.d=L.marker(dp,{icon:ic(EMO[j.veh]||"\uD83D\uDE9A"),interactive:false,zIndexOffset:1000}).addTo(m);glide(el._mk.d,dp);pts.push(dp);
+   var tgt=j.status==="ontheway"?j.toLL:j.fromLL,dn=(j.driver&&j.driver.name)||"ड्राइवर";
+   if(tgt){var k=km(dp[0],dp[1],tgt[0],tgt[1]),mi=Math.max(1,Math.round(k/28*60));if(el._ln)m.removeLayer(el._ln);el._ln=L.polyline([dp,tgt],{color:"#0B1F4B",weight:4,dashArray:"8 8"}).addTo(m);
+    if(cap)cap.textContent=j.status==="ontheway"?("\uD83D\uDE9A सफ़र जारी · मंज़िल तक "+k.toFixed(1)+" km · लगभग "+mi+" मिनट"):("\uD83D\uDE9A "+dn+" "+k.toFixed(1)+" km दूर · लगभग "+mi+" मिनट में पहुँचेंगे")}
+   else if(cap)cap.textContent="\uD83D\uDE9A "+dn+" की लाइव लोकेशन"}
+  else if(cap)cap.textContent="ड्राइवर की लोकेशन आने का इंतज़ार…";
+  if(pts.length&&(!el._fit||(j.loc&&!el._fit2))){el._fit=1;if(j.loc)el._fit2=1;if(pts.length>1)m.fitBounds(pts,{padding:[50,50],maxZoom:16});else m.setView(pts[0],15)}
+ }).catch(function(){})}
+function tick(){
+ var a=document.getElementById("nbmap"),b=document.querySelectorAll(".lvmap[data-tt]");
+ if(!a&&!b.length)return;
+ window.RW.loadLeaflet().then(function(){if(a&&window.RW.LIVE&&window.RW.TOKEN)nb(a);for(var i=0;i<b.length;i++)trk(b[i])}).catch(function(e){console.warn('lv',e&&e.message)})}
+setInterval(tick,2500);
 })();
 </script>
 <script>
@@ -601,13 +652,13 @@ window.ringCheck=function(list){var fresh=false;list.forEach(function(x){if(!SEE
 var VAPID=null,DONE="",bar=null;
 function u8(b){var p="=".repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,"+").replace(/_/g,"/")),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
 function can(){return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window}
-function sub(){return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription().then(function(s){return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID)})})}).then(function(sb){return fetch("/api/push/sub",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({sub:sb.toJSON()})})}).then(function(r){if(r.ok)DONE=TOKEN})}
+function sub(){return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription().then(function(s){return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID)})})}).then(function(sb){return fetch("/api/push/sub",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+window.RW.TOKEN},body:JSON.stringify({sub:sb.toJSON()})})}).then(function(r){if(r.ok)DONE=window.RW.TOKEN})}
 function show(on){if(!bar){bar=document.createElement("button");bar.type="button";bar.textContent="\uD83D\uDD14 \u0928\u0908 \u092C\u0941\u0915\u093F\u0902\u0917 \u0915\u0940 \u0938\u0942\u091A\u0928\u093E \u091A\u093E\u0932\u0942 \u0915\u0930\u0947\u0902";bar.style.cssText="position:fixed;left:8px;right:8px;top:8px;z-index:99999;padding:14px;border:0;border-radius:14px;background:#F5B400;color:#0B1F4B;font:700 16px sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.4)";bar.onclick=function(){Notification.requestPermission().then(function(p){if(p==="granted")return sub();}).then(function(){bar.style.display="none"}).catch(function(){})};document.body.appendChild(bar)}bar.style.display=on?"block":"none"}
 function tick(){
- if(!can()||typeof TOKEN==="undefined"||!TOKEN){if(bar)show(false);return}
+ if(!can()||!(window.RW&&window.RW.TOKEN)){if(bar)show(false);return}
  if(!VAPID){fetch("/health",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.vapid)VAPID=j.vapid}).catch(function(){});return}
  var p=Notification.permission;
- if(p==="granted"){show(false);if(DONE!==TOKEN)sub().catch(function(){})}
+ if(p==="granted"){show(false);if(DONE!==window.RW.TOKEN)sub().catch(function(){})}
  else if(p==="default")show(true);else show(false)}
 setInterval(tick,3000);
 })();
