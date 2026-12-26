@@ -389,6 +389,7 @@ function homeView(){
  return '<div class="hh"><div class="loc"><div class="row"><span class="avatar">'+av()+'</span><div><small>आपकी लोकेशन</small><select class="in locsel" data-sel="city" aria-label="आपका शहर">'+opts(CITY)+'</select></div></div></div>'+
  '<div class="hello">कहाँ भेजना या <i>जाना</i> है?</div>'+'<input class="search" id="srch" type="search" placeholder="गाड़ी खोजें: Pickup, Truck, JCB..." aria-label="गाड़ी खोजें" data-in="q" value="'+esc(S.d.q)+'"></div>'+
  (act?'<div class="card"><div class="row sp"><b>'+esc(act.from)+' → '+esc(act.to)+'</b><span class="pill '+STAT[act.status][1]+'">'+STAT[act.status][0]+'</span></div><button class="btn alt" data-act="tab" data-v="my">बुकिंग देखें</button></div>':'')+
+ '<div id="vlist" style="padding:0 2px">'+((S.d.q||"").trim()?homeList():"")+'</div>'+
  '<div class="hero"><div class="hh1">Book Your Ride<br>Anywhere in India</div><div class="hh2">हर सफ़र, हर सामान – एक प्लेटफ़ॉर्म</div><div class="hh3">🚗 🚐 🚚 🚜 🏗️</div></div><div class="h2">हमारी सेवाएँ</div><div class="svc">'+[['taxi','🚗','Car / Taxi'],['pickup','🛻','Pickup'],['tempo','🚐','Tempo'],['truck','🚚','Truck'],['tractor','🚜','Tractor'],['jcb','🏗️','JCB']].map(function(s){return '<button data-act="pick" data-v="'+s[0]+'"><span>'+s[1]+'</span>'+s[2]+'</button>'}).join('')+'</div>'+(LIVE&&TOKEN?'<div class="lvwrap"><div class="lvmap" id="nbmap"></div><div class="lvcap" id="nbcap">आस-पास की गाड़ियाँ खोज रहे हैं…</div></div>':'')+'<div class="h2">क्या बुक करना है?</div><div class="row"><button class="opt" data-act="grp" data-v="g" aria-pressed="'+(S.d.grp==="g")+'">माल ढुलाई</button><button class="opt" data-act="grp" data-v="t" aria-pressed="'+(S.d.grp==="t")+'">यात्रा (सवारी)</button></div>'+(S.d.grp==="t"?'<label class="f" for="hp">यात्री कितने हैं?<select class="in" id="hp" data-sel="hpax">'+paxSel('hp',S.d.pax)+'</select></label><p class="note">'+S.d.pax+' यात्री के हिसाब से सही गाड़ियाँ नीचे दिख रही हैं।</p>':'')+'<div class="tiles" id="vlist">'+homeList()+'</div>'+
  retDeals()+'<div class="h2">पास में उपलब्ध</div>'+nearList().map(function(n){return '<div class="near"><span class="badge">'+n[1].slice(0,2).toUpperCase()+'</span><div style="flex:1"><b>'+n[0]+'</b><small>'+n[1]+' · '+n[2]+'</small></div><b class="stars">★ '+n[3]+'</b></div>'}).join("")+
  '<p class="note">'+(LIVE?"बुकिंग करते ही आस-पास के ड्राइवरों को रिक्वेस्ट जाएगी।":"पास के ड्राइवरों की यह सूची सिर्फ़ डेमो है।")+'</p>'}
@@ -635,7 +636,7 @@ document.addEventListener("input",function(e){
  if(k==="phone")S.login.phone=v.replace(/\D/g,"").slice(0,10);
  if(k==="otp")S.login.otp=v.replace(/\D/g,"").slice(0,4);
  if(k==="date")S.d.date=v;if(k==="offer")S.d.offer=Number(v)||0;if(k==="note")S.d.note=v;
- if(k==="q"){S.d.q=v;var el=document.getElementById("vlist");if(el)el.innerHTML=homeList()}
+ if(k==="q"){S.d.q=v;var el=document.getElementById("vlist");if(el)el.innerHTML=v.trim()?homeList():""}
  if(k==="rname")S.reg.name=v;if(k==="rnum")S.reg.num=v});
 document.addEventListener("change",function(e){
  var k=e.target.dataset.sel;if(!k)return;var v=e.target.value;
