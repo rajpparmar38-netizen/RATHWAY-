@@ -174,7 +174,7 @@ hr{border:0;border-top:1px solid var(--line);margin:0;width:100%}
 .locsel{background:transparent;color:inherit;border:0;font-weight:700;font-size:16px;padding:0;min-height:0;max-width:210px;font-family:inherit}
 .locsel option,.locsel optgroup{color:var(--ink);background:var(--surface)}
 .mapbox{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:8px 0}.mapbox svg{display:block;width:100%;height:auto}
-.qa{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.qa .btn{flex:1;min-width:0;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.qa .btn{min-width:0;min-height:52px;font-size:15px;padding:8px 6px;line-height:1.25;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center}
 .demo-bar,[data-act="fakeacc"],[data-act="democ"],[data-act="demoreq"]{display:none!important}
 </style>
 
@@ -742,9 +742,13 @@ function trk(el){
   if(j.fromLL){if(!el._mk.p)el._mk.p=L.marker(j.fromLL,{icon:ic("\uD83D\uDCCD","pin"),interactive:false}).addTo(m);pts.push(j.fromLL)}
   if(j.toLL){if(!el._mk.f)el._mk.f=L.marker(j.toLL,{icon:ic("\uD83C\uDFC1","flag"),interactive:false}).addTo(m);pts.push(j.toLL)}
   if(j.loc){var dp=[j.loc.lat,j.loc.lng];if(!el._mk.d)el._mk.d=L.marker(dp,{icon:ic(EMO[j.veh]||"\uD83D\uDE9A"),interactive:false,zIndexOffset:1000}).addTo(m);glide(el._mk.d,dp);pts.push(dp);
-   var tgt=j.status==="ontheway"?j.toLL:j.fromLL,dn=(j.driver&&j.driver.name)||"ड्राइवर";
-   if(tgt){var k=km(dp[0],dp[1],tgt[0],tgt[1]),mi=Math.max(1,Math.round(k/28*60));if(el._ln)m.removeLayer(el._ln);el._ln=L.polyline([dp,tgt],{color:"#0B1F4B",weight:4,dashArray:"8 8"}).addTo(m);
-    if(cap)cap.textContent=j.status==="ontheway"?("\uD83D\uDE9A सफ़र जारी · मंज़िल तक "+k.toFixed(1)+" km · लगभग "+mi+" मिनट"):("\uD83D\uDE9A "+dn+" "+k.toFixed(1)+" km दूर · लगभग "+mi+" मिनट में पहुँचेंगे")}
+   var on=j.status==="ontheway",tgt=on?j.toLL:j.fromLL,dn=(j.driver&&j.driver.name)||"ड्राइवर";
+   if(el._ln){m.removeLayer(el._ln);el._ln=null}if(el._tr){m.removeLayer(el._tr);el._tr=null}
+   if(tgt){var k=km(dp[0],dp[1],tgt[0],tgt[1]),mi=Math.max(1,Math.round(k/28*60));el._ln=L.polyline([dp,tgt],{color:"#0B1F4B",weight:4,dashArray:"8 8"}).addTo(m);
+    if(on){var st=j.start||(j.loc.trail&&j.loc.trail[0])||j.fromLL,tr=[st].concat(j.loc.trail||[]).concat([dp]),done=0;for(var q=1;q<tr.length;q++)done+=km(tr[q-1][0],tr[q-1][1],tr[q][0],tr[q][1]);
+     el._tr=L.polyline(tr,{color:"#2563EB",weight:5}).addTo(m);if(st&&!el._mk.s)el._mk.s=L.marker(st,{icon:ic("\u25B6\uFE0F","pin"),interactive:false}).addTo(m);
+     if(cap)cap.textContent="\uD83D\uDE9A सफ़र जारी · "+done.toFixed(1)+" km तय · "+k.toFixed(1)+" km बाकी · लगभग "+mi+" मिनट"}
+    else if(cap)cap.textContent="\uD83D\uDE9A "+dn+" "+k.toFixed(1)+" km दूर · लगभग "+mi+" मिनट में पहुँचेंगे"}
    else if(cap)cap.textContent="\uD83D\uDE9A "+dn+" की लाइव लोकेशन"}
   else if(cap)cap.textContent="ड्राइवर की लोकेशन आने का इंतज़ार…";
   if(pts.length&&(!el._fit||(j.loc&&!el._fit2))){el._fit=1;if(j.loc)el._fit2=1;if(pts.length>1)m.fitBounds(pts,{padding:[50,50],maxZoom:16});else m.setView(pts[0],15)}

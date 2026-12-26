@@ -174,10 +174,76 @@ hr{border:0;border-top:1px solid var(--line);margin:0;width:100%}
 .locsel{background:transparent;color:inherit;border:0;font-weight:700;font-size:16px;padding:0;min-height:0;max-width:210px;font-family:inherit}
 .locsel option,.locsel optgroup{color:var(--ink);background:var(--surface)}
 .mapbox{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:8px 0}.mapbox svg{display:block;width:100%;height:auto}
-.qa{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.qa .btn{flex:1;min-width:0;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.qa .btn{min-width:0;min-height:52px;font-size:15px;padding:8px 6px;line-height:1.25;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center}
 .demo-bar,[data-act="fakeacc"],[data-act="democ"],[data-act="demoreq"]{display:none!important}
 </style>
 
+<style>
+/* ---- नया आधुनिक रूप (soft cards, gradient, floating nav) ---- */
+:root{--bg:#eef1fb;--line:#e3e8f5;--r:20px;--sh:0 6px 20px rgba(20,40,110,.09)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1226;--line:#22305a;--sh:0 6px 20px rgba(0,0,0,.35)}}
+body{background:var(--bg)}
+.top{background:linear-gradient(135deg,#0b1f4b,#1d46a8);border-radius:0 0 22px 22px;padding:14px 18px;box-shadow:0 8px 22px rgba(11,31,75,.28)}
+.logo{font-size:23px}
+.card{border:0;border-radius:var(--r);box-shadow:var(--sh);padding:16px}
+.hh{background:linear-gradient(160deg,#0b1f4b 0%,#1d46a8 100%);border-radius:0 0 34px 34px;padding:18px 18px 26px;box-shadow:0 10px 26px rgba(11,31,75,.3)}
+.hello{font-family:var(--f-display);font-weight:800;font-size:27px;line-height:1.15;color:#fff}.hello i{font-style:normal;color:#F5B400}
+.hh .search,.search{border-radius:999px;border:0;box-shadow:0 4px 14px rgba(11,31,75,.18);padding:14px 20px;background:#fff;color:#0b1b3a}
+.btn{border-radius:16px;background:linear-gradient(135deg,#0b2a6b,#2557d6);box-shadow:0 6px 16px rgba(37,87,214,.35);min-height:52px}
+.btn.alt{background:var(--surface);box-shadow:var(--sh);border:0;color:var(--ink)}
+.btn.bad{background:var(--bad-bg);box-shadow:none;color:var(--bad)}
+.btn.ok{background:linear-gradient(135deg,#0b6b4f,#16a37a);box-shadow:0 6px 16px rgba(22,163,122,.35)}
+.in{border-radius:14px;border:1.5px solid var(--line);background:var(--surface)}
+.hh .locsel{background:rgba(255,255,255,.18)!important;color:#fff!important;border:0!important;border-radius:999px!important;min-height:38px;padding:6px 12px;font-weight:700}
+.vc{border:0;border-radius:22px;box-shadow:var(--sh);padding:16px}
+.near{border:0;border-radius:18px;box-shadow:var(--sh)}
+.wallet{border-radius:22px;box-shadow:var(--sh)}
+.lvmap{border:0;border-radius:24px;box-shadow:var(--sh)}
+.nav{position:sticky;bottom:12px;margin:0 14px 12px;border:0;border-radius:24px;box-shadow:0 10px 28px rgba(11,31,75,.28);padding:6px;gap:4px;background:var(--surface)}
+.nav button{border:0;border-radius:18px;padding:11px 4px;font-size:13.5px}
+.nav button[aria-current="page"]{background:linear-gradient(135deg,#0b2a6b,#2557d6);color:#fff;border:0}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kpi{border-radius:18px;padding:12px 8px;color:#fff;display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;box-shadow:var(--sh)}
+.kpi small{font-size:12px;opacity:.95;font-weight:600}.kpi b{font-size:21px;font-family:var(--f-display)}
+.kpi.g1{background:linear-gradient(135deg,#ec5f7b,#f0a04b)}.kpi.g2{background:linear-gradient(135deg,#2563eb,#38bdf8)}.kpi.g3{background:linear-gradient(135deg,#16a37a,#5fd6a3)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.st{border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:2px;box-shadow:var(--sh);background:var(--surface)}
+.st small{color:var(--muted);font-weight:600;font-size:13px}.st b{font-size:28px;font-family:var(--f-display)}
+.st.on{background:linear-gradient(135deg,#dff6ec,#c4efdc);color:#0b5a41}.st.on small{color:#0b5a41}
+.st.off{background:linear-gradient(135deg,#fde4e4,#f9cdcd);color:#8f2424}.st.off small{color:#8f2424}
+.dhead{display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(135deg,#0b1f4b,#1d46a8);color:#fff;border-radius:22px;padding:16px;box-shadow:0 10px 24px rgba(11,31,75,.3)}
+.dhead small{opacity:.8}.dhead b{font-size:19px}
+</style>
+<style>
+body.dapp{--accent:#f47c20;--gold:#f47c20}
+body.dapp .top{background:linear-gradient(135deg,#0b1f4d,#16347f)}
+body.dapp .btn{background:linear-gradient(135deg,#f47c20,#ff9a45);box-shadow:0 6px 16px rgba(244,124,32,.35);color:#fff}
+body.dapp .btn.alt{background:#fff;color:#0b1f4d;box-shadow:none;border:1.5px solid #dbe2f2}
+body.dapp .btn.ok{background:linear-gradient(135deg,#0f9d58,#34c27c)}
+body.dapp .nav button[aria-current="page"]{background:linear-gradient(135deg,#f47c20,#ff9a45);color:#fff}
+body.dapp .tog[aria-checked="true"]{background:#16a34a}
+.gr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.gr b{font-size:19px;color:#0b1f4d}.gr small{display:block;color:#5a6788}
+.sw{border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:14px;color:#fff;background:#94a3b8;min-width:92px}
+.sw.on{background:#16a34a}
+.ec{background:linear-gradient(135deg,#0b1f4d,#16347f);color:#fff;border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 8px 20px rgba(11,31,75,.3)}
+.ec small{opacity:.85;font-size:14px}.ec b{display:block;font-size:34px;font-family:var(--f-display);margin-top:2px}
+.t3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.t3 div{background:#fff;border-radius:16px;padding:12px 6px;text-align:center;box-shadow:var(--sh)}
+.t3 span{display:block;font-size:22px}.t3 b{display:block;font-size:22px;color:#0b1f4d}.t3 small{color:#5a6788;font-size:12.5px}
+.t4{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.t4 button{background:#fff;border:0;border-radius:16px;padding:16px 8px;box-shadow:var(--sh);font-weight:700;color:#0b1f4d;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.t4 button span{font-size:28px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:10px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:#5a6788;gap:3px}
+.bars i{display:block;width:100%;background:linear-gradient(180deg,#ff9a45,#f47c20);border-radius:8px 8px 0 0;min-height:4px}
+.card.tr{display:flex;flex-direction:row;align-items:center;gap:10px}.tr em{font-style:normal;color:#16a34a;font-size:20px}
+.t6{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.t6 button{background:#fff;border:0;border-radius:16px;padding:14px 4px;box-shadow:var(--sh);font-weight:700;color:#0b1f4d;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}.t6 button span{font-size:26px}
+.phd{background:linear-gradient(135deg,#0b1f4d,#2557d6);color:#fff;border-radius:22px;padding:16px;margin-bottom:12px;box-shadow:0 10px 24px rgba(11,31,75,.35)}.pimg{border-radius:50%;object-fit:cover;border:3px solid #fff;flex:none}.vchip{background:#f5b800;color:#111;border-radius:99px;font-weight:800;font-size:13px;padding:5px 12px}.phbtn{background:#ffffff26;border:1px solid #ffffff66;color:#fff;border-radius:99px;font-weight:700;font-size:13px;padding:6px 12px}
+.hero{background:linear-gradient(135deg,#0b1f4d,#2557d6 70%,#38bdf8);color:#fff;border-radius:22px;padding:18px;margin:4px 0 12px;box-shadow:0 10px 24px rgba(37,87,214,.35)}.hh1{font-size:26px;font-weight:900;line-height:1.15;font-family:var(--f-display)}.hh2{margin-top:8px;background:#ffffff26;display:inline-block;border-radius:99px;padding:5px 12px;font-size:14px}.hh3{margin-top:10px;font-size:30px;letter-spacing:6px}
+.svc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.svc button{background:#fff;border:0;border-radius:16px;padding:14px 4px;box-shadow:var(--sh);font-weight:700;color:#0b1f4d;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:6px}.svc button span{font-size:30px}
+.acc{background:#fee2e2;color:#b91c1c}.rj{border:1.5px solid #fca5a5;color:#b91c1c!important}
+</style>
 <script>
 (function(){
 var PLACES={"डूंगरपुर": [23.842, 73.714], "सागवाड़ा": [23.667, 74.012], "आसपुर": [23.915, 74.106], "सिमलवाड़ा": [23.6, 74.0], "बिछीवाड़ा": [23.95, 73.95], "गलियाकोट": [23.52, 74.02], "साबला": [23.73, 73.97], "चिखली": [23.78, 74.0], "उदयपुर": [24.585, 73.712], "बाँसवाड़ा": [23.546, 74.442], "जयपुर": [26.912, 75.787], "जोधपुर": [26.239, 73.024], "कोटा": [25.213, 75.864], "अजमेर": [26.449, 74.639], "बीकानेर": [28.022, 73.312], "अहमदाबाद": [23.023, 72.571], "सूरत": [21.17, 72.831], "वडोदरा": [22.307, 73.181], "राजकोट": [22.304, 70.802], "गांधीनगर": [23.215, 72.637], "दिल्ली": [28.614, 77.209], "नोएडा": [28.535, 77.391], "गुरुग्राम": [28.459, 77.027], "फरीदाबाद": [28.408, 77.318], "लखनऊ": [26.847, 80.947], "कानपुर": [26.449, 80.332], "वाराणसी": [25.318, 82.973], "आगरा": [27.176, 78.008], "प्रयागराज": [25.435, 81.846], "मेरठ": [28.985, 77.706], "गोरखपुर": [26.76, 83.373], "चंडीगढ़": [30.733, 76.779], "लुधियाना": [30.901, 75.857], "अमृतसर": [31.634, 74.872], "जालंधर": [31.326, 75.576], "पानीपत": [29.391, 76.97], "अंबाला": [30.378, 76.776], "शिमला": [31.105, 77.173], "जम्मू": [32.727, 74.857], "श्रीनगर": [34.084, 74.797], "देहरादून": [30.316, 78.032], "हरिद्वार": [29.946, 78.164], "भोपाल": [23.26, 77.413], "इंदौर": [22.72, 75.858], "ग्वालियर": [26.218, 78.182], "जबलपुर": [23.182, 79.987], "उज्जैन": [23.18, 75.784], "रायपुर": [21.251, 81.63], "बिलासपुर": [22.08, 82.139], "मुंबई": [19.076, 72.878], "पुणे": [18.52, 73.857], "नागपुर": [21.146, 79.088], "नासिक": [19.998, 73.79], "औरंगाबाद": [19.876, 75.343], "पणजी": [15.491, 73.828], "बेंगलुरु": [12.972, 77.594], "मैसूरु": [12.296, 76.639], "हुबली": [15.364, 75.124], "मंगलुरु": [12.914, 74.856], "चेन्नई": [13.083, 80.27], "कोयंबटूर": [11.017, 76.956], "मदुरै": [9.925, 78.12], "कोच्चि": [9.931, 76.267], "तिरुवनंतपुरम": [8.524, 76.936], "कोझिकोड": [11.259, 75.78], "हैदराबाद": [17.385, 78.487], "विशाखापत्तनम": [17.687, 83.219], "विजयवाड़ा": [16.506, 80.648], "कोलकाता": [22.572, 88.364], "सिलीगुड़ी": [26.727, 88.395], "भुवनेश्वर": [20.296, 85.825], "पटना": [25.594, 85.138], "गया": [24.796, 85.004], "राँची": [23.344, 85.31], "जमशेदपुर": [22.805, 86.203], "गुवाहाटी": [26.144, 91.736]};
@@ -240,13 +306,13 @@ function loginView(){
  '<main><div class="card">'+(l.step===1?
  (reg?'<label class="f" for="ln">आपका नाम<input class="in" id="ln" data-in="lname" value="'+esc(l.name||"")+'" placeholder="जैसे: रमेश पटेल" autocomplete="name"></label>':'')+
  '<label class="f" for="ph">मोबाइल नंबर<input class="in" id="ph" inputmode="numeric" maxlength="10" placeholder="10 अंकों का नंबर" value="'+esc(l.phone)+'" data-in="phone"></label>'+
- (reg&&!DAPP?'<div style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600">आप कौन हैं?<div class="row"><button class="opt" data-act="lrole" data-v="customer" aria-pressed="'+((l.role||"customer")==="customer")+'">ग्राहक</button><button class="opt" data-act="lrole" data-v="driver" aria-pressed="'+(l.role==="driver")+'">ड्राइवर</button></div></div>':'')+
+ (false?'<div style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600">आप कौन हैं?<div class="row"><button class="opt" data-act="lrole" data-v="customer" aria-pressed="'+((l.role||"customer")==="customer")+'">ग्राहक</button><button class="opt" data-act="lrole" data-v="driver" aria-pressed="'+(l.role==="driver")+'">ड्राइवर</button></div></div>':'')+
  '<button class="btn" data-act="otp">OTP भेजें</button>'+
  '<div class="row sp"><button class="btn alt" style="min-height:42px;padding:8px 14px;font-size:14px" data-act="back">वापस</button><button class="btn alt" style="min-height:42px;padding:8px 14px;font-size:14px;border:0" data-act="'+(reg?'tolog':'toreg')+'">'+(reg?'खाता है? लॉगिन करें':'नए हैं? रजिस्टर करें')+'</button></div>':
  '<p class="sub">+91 '+esc(l.phone)+' पर OTP भेजा गया</p><label class="f" for="otp">OTP डालें<input class="in" id="otp" inputmode="numeric" maxlength="4" placeholder="1234" data-in="otp" autocomplete="one-time-code"></label><p class="note">'+(l.dev?'<b style="font-size:18px">टेस्ट OTP: '+esc(l.dev)+'</b><br>(यह सिर्फ़ जाँच के लिए है)':'आपके मोबाइल पर आया 4 अंकों का OTP डालें।')+'</p><div class="row"><button class="btn alt" data-act="back">वापस</button><button class="btn" style="flex:1" data-act="login">'+(reg?'रजिस्टर करें':'लॉगिन करें')+'</button></div>')+
  '</div></main>'}
 function header(){
- return '<div class="top"><div class="logo"><i></i>RATHWAY</div><div class="seg" role="group" aria-label="भूमिका"'+(DAPP?' style="display:none"':'')+'><button data-act="role" data-v="customer" aria-pressed="'+(S.role==="customer")+'">ग्राहक</button><button data-act="role" data-v="driver" aria-pressed="'+(S.role==="driver")+'">ड्राइवर</button></div></div>'}
+ return '<div class="top"><div class="logo"><i></i>RATHWAY</div></div>'}
 function nav(items){return '<nav class="nav">'+items.map(function(i){return '<button data-act="tab" data-v="'+i[0]+'"'+((S.tab===i[0]||(i[0]==="home"&&(S.tab==="book"||S.tab==="find")&&S.role==="customer"))?' aria-current="page"':'')+'>'+i[1]+'</button>'}).join("")+'</nav>'}
 
 
@@ -279,7 +345,17 @@ function logoSvg(){
 function landSvg(){
  return '<svg viewBox="0 0 360 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M0 70q50-34 110-18t110-14q70-14 140 18v66H0z" fill="#a9cfb4"/><g fill="#8fb39c"><rect x="226" y="30" width="70" height="20"/><rect x="226" y="24" width="8" height="8"/><rect x="242" y="24" width="8" height="8"/><rect x="258" y="24" width="8" height="8"/><rect x="274" y="24" width="8" height="8"/><rect x="288" y="24" width="8" height="8"/></g><path d="M0 92q70-26 150-10t210-8v46H0z" fill="#5aa377"/><path d="M0 104q90-14 170-6t190-4v26H0z" fill="#6db2e8"/></svg>'}
 function skySvg(){return '<svg viewBox="0 0 360 50" preserveAspectRatio="none" width="100%" height="50" aria-hidden="true"><path fill="#16347f" opacity=".92" d="M0 50V38h20V30h8v8h14V22q8-14 16 0v16h16V32h10v6h18V26l10-12 10 12v12h20V30h8v8h24V20q10-16 20 0v18h18V34h12v4h22V28h8v10h16V50z"/><path fill="#16347f" opacity=".92" d="M290 50V36h14V28h8v8h18V30q6-10 12 0v6h18V50z"/></svg>'}
+function drvWelcome(){
+ return '<div style="min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#0b1f4d 0%,#12307a 55%,#0b1f4d 100%);color:#fff;padding:22px 20px 26px">'+
+ '<div style="background:#fff;color:#0b1f4d;border-radius:18px;padding:10px 16px;align-self:flex-start;font-weight:900;font-size:18px;line-height:1.1">RATHWAY<br><span style="color:#d99a00;font-size:20px">Driver</span></div>'+
+ '<div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:120px;padding:10px 0">🛻</div>'+
+ '<div style="font-size:38px;font-weight:900;line-height:1.1">Drive &amp; Earn</div>'+
+ '<div style="font-size:18px;opacity:.9;margin:6px 0 18px">अपनी गाड़ी से रोज़ कमाओ, बुकिंग सीधे फ़ोन पर</div>'+
+ '<button class="btn" style="background:#f5b800;color:#111;font-size:19px;min-height:56px;border-radius:30px" data-act="toreg">Start Driving</button>'+
+ '<button class="btn alt" style="margin-top:10px;min-height:48px;border-radius:30px;background:transparent;color:#fff;border:1.5px solid #ffffff66" data-act="tolog">पहले से खाता है? लॉगिन</button>'+
+ '<a href="/" style="display:block;margin-top:14px;background:#fff;color:#0b1f4d;border-radius:18px;padding:14px 16px;text-decoration:none;font-weight:800">Customer? <span style="color:#1d4ed8">Book Ride →</span></a></div>'}
 function welcomeView(){
+ if(DAPP)return drvWelcome();
  var four=["truck","pickup","tempo","taxi"];
  return '<div class="wl">'+logoSvg()+'<div class="wm">RATHWAY</div><div class="tg">Book • Ride • Travel</div>'+
  '<div class="land">'+landSvg()+'<span class="pill2">आपका सफर, हमारी प्राथमिकता</span></div>'+
@@ -311,9 +387,9 @@ function homeList(){var q=(S.d.q||"").trim().toLowerCase(),l=VEH.filter(function
 function homeView(){
  var act=mine().filter(function(b){return b.status==="search"||b.status==="accepted"||b.status==="ontheway"}).sort(function(a,b){return b.id-a.id})[0];
  return '<div class="hh"><div class="loc"><div class="row"><span class="avatar">'+av()+'</span><div><small>आपकी लोकेशन</small><select class="in locsel" data-sel="city" aria-label="आपका शहर">'+opts(CITY)+'</select></div></div></div>'+
- '<input class="search" id="srch" type="search" placeholder="गाड़ी खोजें: Pickup, Truck, JCB..." aria-label="गाड़ी खोजें" data-in="q" value="'+esc(S.d.q)+'"></div>'+
+ '<div class="hello">कहाँ भेजना या <i>जाना</i> है?</div>'+'<input class="search" id="srch" type="search" placeholder="गाड़ी खोजें: Pickup, Truck, JCB..." aria-label="गाड़ी खोजें" data-in="q" value="'+esc(S.d.q)+'"></div>'+
  (act?'<div class="card"><div class="row sp"><b>'+esc(act.from)+' → '+esc(act.to)+'</b><span class="pill '+STAT[act.status][1]+'">'+STAT[act.status][0]+'</span></div><button class="btn alt" data-act="tab" data-v="my">बुकिंग देखें</button></div>':'')+
- (LIVE&&TOKEN?'<div class="lvwrap"><div class="lvmap" id="nbmap"></div><div class="lvcap" id="nbcap">आस-पास की गाड़ियाँ खोज रहे हैं…</div></div>':'')+'<div class="h2">क्या बुक करना है?</div><div class="row"><button class="opt" data-act="grp" data-v="g" aria-pressed="'+(S.d.grp==="g")+'">माल ढुलाई</button><button class="opt" data-act="grp" data-v="t" aria-pressed="'+(S.d.grp==="t")+'">यात्रा (सवारी)</button></div>'+(S.d.grp==="t"?'<label class="f" for="hp">यात्री कितने हैं?<select class="in" id="hp" data-sel="hpax">'+paxSel('hp',S.d.pax)+'</select></label><p class="note">'+S.d.pax+' यात्री के हिसाब से सही गाड़ियाँ नीचे दिख रही हैं।</p>':'')+'<div class="tiles" id="vlist">'+homeList()+'</div>'+
+ '<div class="hero"><div class="hh1">Book Your Ride<br>Anywhere in India</div><div class="hh2">हर सफ़र, हर सामान – एक प्लेटफ़ॉर्म</div><div class="hh3">🚗 🚐 🚚 🚜 🏗️</div></div><div class="h2">हमारी सेवाएँ</div><div class="svc">'+[['taxi','🚗','Car / Taxi'],['pickup','🛻','Pickup'],['tempo','🚐','Tempo'],['truck','🚚','Truck'],['tractor','🚜','Tractor'],['jcb','🏗️','JCB']].map(function(s){return '<button data-act="pick" data-v="'+s[0]+'"><span>'+s[1]+'</span>'+s[2]+'</button>'}).join('')+'</div>'+(LIVE&&TOKEN?'<div class="lvwrap"><div class="lvmap" id="nbmap"></div><div class="lvcap" id="nbcap">आस-पास की गाड़ियाँ खोज रहे हैं…</div></div>':'')+'<div class="h2">क्या बुक करना है?</div><div class="row"><button class="opt" data-act="grp" data-v="g" aria-pressed="'+(S.d.grp==="g")+'">माल ढुलाई</button><button class="opt" data-act="grp" data-v="t" aria-pressed="'+(S.d.grp==="t")+'">यात्रा (सवारी)</button></div>'+(S.d.grp==="t"?'<label class="f" for="hp">यात्री कितने हैं?<select class="in" id="hp" data-sel="hpax">'+paxSel('hp',S.d.pax)+'</select></label><p class="note">'+S.d.pax+' यात्री के हिसाब से सही गाड़ियाँ नीचे दिख रही हैं।</p>':'')+'<div class="tiles" id="vlist">'+homeList()+'</div>'+
  retDeals()+'<div class="h2">पास में उपलब्ध</div>'+nearList().map(function(n){return '<div class="near"><span class="badge">'+n[1].slice(0,2).toUpperCase()+'</span><div style="flex:1"><b>'+n[0]+'</b><small>'+n[1]+' · '+n[2]+'</small></div><b class="stars">★ '+n[3]+'</b></div>'}).join("")+
  '<p class="note">'+(LIVE?"बुकिंग करते ही आस-पास के ड्राइवरों को रिक्वेस्ट जाएगी।":"पास के ड्राइवरों की यह सूची सिर्फ़ डेमो है।")+'</p>'}
 function bookView(){
@@ -333,7 +409,7 @@ function bookView(){
  '<button class="btn" data-act="book"'+(same?' disabled':'')+'>'+(same?'Pickup और Drop अलग चुनें':'बुकिंग पक्की करें')+'</button></div>'}
 function acctView(){
  var drv=S.role==="driver"&&S.drv.reg,done=S.bookings.filter(function(b){return b.status==="done"&&(drv?b.drvMe:b.mine)}).length;
- return '<div class="card"><div class="row"><span class="avatar">'+av()+'</span><div><b>'+(drv?esc(S.drv.name):(S.user.name?esc(S.user.name):'मेरा खाता'))+'</b><div class="sub">'+(S.user.guest?'गेस्ट मोड':'+91 '+esc(S.user.phone))+'</div></div></div></div>'+
+ if(!S.user.guest)loadNotes();return '<div class="card"><div class="row">'+(NT.photo?phAv(NT.photo,'',54):'<span class="avatar">'+av()+'</span>')+'<div style="flex:1"><b>'+(drv?esc(S.drv.name):(S.user.name?esc(S.user.name):'मेरा खाता'))+'</b><div class="sub">'+(S.user.guest?'गेस्ट मोड':'+91 '+esc(S.user.phone))+'</div></div></div>'+(S.user.guest?'':'<div style="margin-top:8px">'+phBtn().replace('class="phbtn"','class="phbtn" style="background:#0b1f4d;border-color:#0b1f4d"')+'</div>')+'</div>'+
  '<div class="wallet"><div><div class="note" style="color:inherit;opacity:.75">RATHWAY वॉलेट</div><strong>'+inr(0)+'</strong></div><span class="pill p-search">जल्द आ रहा है</span></div>'+ref()+
  '<div class="menu"><button data-act="tab" data-v="'+(S.role==="driver"?"earn":"my")+'">'+(S.role==="driver"?'कमाई हिस्ट्री':'बुकिंग हिस्ट्री')+'<span>'+done+' पूरी</span></button><button data-act="soon">सूचनाएँ<span>जल्द</span></button><button data-act="soon">मदद और सहायता<span>जल्द</span></button><button data-act="logout">'+(S.user.guest?'लॉगिन / साइन अप':'साइन आउट')+'</button></div>'+
  '<p class="note" style="text-align:center">RATHWAY · वर्ज़न 1.0</p>'}
@@ -366,7 +442,8 @@ function tracker(b){
 
 function bookingCard(b,forDriver){
  var st=STAT[b.status],v=veh(b.veh);
- var out='<div class="card"><div class="row sp"><b>'+esc(b.from)+' → '+esc(b.to)+'</b><span class="pill '+st[1]+'">'+st[0]+'</span></div>'+
+ var pu=forDriver?b.cph:(b.status==='cancelled'||b.status==='search'?'':b.dph),pn=forDriver?(b.cust&&b.cust[0]):(b.driver&&b.driver[0]);
+ var out='<div class="card">'+(pu?'<div class="row" style="gap:10px;margin-bottom:8px"><img class="pimg" alt="" src="'+pu+'" style="width:48px;height:48px;border-width:2px"><div><b>'+esc(pn||'')+'</b><div class="sub">'+(forDriver?'ग्राहक':'आपके ड्राइवर')+'</div></div></div>':'')+'<div class="row sp"><b>'+esc(b.from)+' → '+esc(b.to)+'</b><span class="pill '+st[1]+'">'+st[0]+'</span></div>'+
  '<div class="kv"><span>बुकिंग</span><b>#'+b.id+' · '+v.n+'</b></div>'+
  '<div class="kv"><span>'+(v.u==="hr"?'समय':'दूरी')+'</span><b>'+(v.u==="hr"?b.hrs+' घंटे':b.km+' km')+'</b></div>'+
  '<div class="kv"><span>'+(b.offer?'ग्राहक का भाव':'किराया')+'</span><b>'+inr(b.fare)+' · '+(b.pay==="cash"?'Cash':'Online')+'</b></div>'+
@@ -418,29 +495,74 @@ function shrink(file){return new Promise(function(ok,no){var fr=new FileReader()
 document.addEventListener("change",function(e){var t=e.target;if(!t||!t.getAttribute||!t.getAttribute("data-doc")||!t.files||!t.files[0])return;var k=t.getAttribute("data-doc");shrink(t.files[0]).then(function(u){DOCS[k]=u;var l=t.closest("label");if(l&&l.innerHTML.indexOf("चुनी गई")<0)l.firstChild.textContent+=" ✅ चुनी गई"}).catch(function(){toast("फोटो नहीं खुली, दोबारा चुनें")})});
 function uploadDocs(){if(!DOCS.lic||!DOCS.rc||!DOCS.selfie){toast("तीनों फोटो चुनें");return true}toast("अपलोड हो रहा है...");api("POST","/api/driver/docs",{lic:DOCS.lic,rc:DOCS.rc,selfie:DOCS.selfie}).then(function(){S.drv.docs=true;DOCS={};save();toast("दस्तावेज़ जमा हो गए। मंज़ूरी का इंतज़ार करें");render()}).catch(fail);return true}
 function trkMap(b){var m=/\/t\/(\w+)/.exec(b.track||"");if(!m)return"";return '<div class="lvwrap"><div class="lvmap" id="tk-'+b.id+'" data-tt="'+m[1]+'"></div><div class="lvcap" id="tkc-'+b.id+'">गाड़ी की लोकेशन खोज रहे हैं…</div></div>'}
+function earnDash(){
+ var d0=new Date();d0.setHours(0,0,0,0);var t0=d0.getTime(),y0=t0-864e5;
+ var dn=S.bookings.filter(function(b){return b.drvMe&&b.status==="done"}),sum=function(l){return l.reduce(function(a,b){return a+Math.round(b.fare*(1-FEE))},0)};
+ var td=dn.filter(function(b){return (b.at||0)>=t0}),yd=dn.filter(function(b){return (b.at||0)>=y0&&(b.at||0)<t0});
+ return '<div class="kpis"><div class="kpi g1"><small>आज की कमाई</small><b>'+inr(sum(td))+'</b></div><div class="kpi g2"><small>कल की कमाई</small><b>'+inr(sum(yd))+'</b></div><div class="kpi g3"><small>अब तक की कमाई</small><b>'+inr(sum(dn))+'</b></div></div>'+
+ '<div class="duo"><div class="st on"><small>आज की सवारी</small><b>'+td.length+'</b></div><div class="st"><small>कुल पूरी सवारी</small><b>'+dn.length+'</b></div></div>'}
+var NT={list:[],support:"",verified:false,at:0,photo:""};
+function loadNotes(){if(Date.now()-NT.at<60000||!TOKEN)return;NT.at=Date.now();api("GET","/api/notices").then(function(j){NT.list=j.list||[];NT.support=j.support||"";NT.verified=!!j.verified;NT.photo=j.photo||NT.photo;render()}).catch(function(){})}
+function unseen(){var s=0;try{s=+localStorage.getItem("rw-seen")||0}catch(e){}return NT.list.filter(function(x){return x.id>s}).length}
+function backBar(t){return '<div class="row" style="margin-bottom:10px"><button class="back" data-act="tab" data-v="home" aria-label="वापस">←</button><div class="h2" style="flex:1;margin:0">'+t+'</div></div>'}
+function phAv(url,letter,sz){return url?'<img class="pimg" alt="" src="'+url+'" style="width:'+sz+'px;height:'+sz+'px">':'<span class="avatar" style="width:'+sz+'px;height:'+sz+'px;font-size:'+Math.round(sz*.45)+'px;background:linear-gradient(135deg,#0b1f4d,#2557d6);color:#fff;flex:none">'+esc(letter)+'</span>'}
+function phBtn(){return '<label class="phbtn">📷 '+(NT.photo?'फोटो बदलें':'लाइव फोटो लें')+'<input type="file" accept="image/*" capture="user" data-ph="1" style="display:none"></label>'}
+function shrinkP(file){return new Promise(function(ok,no){var fr=new FileReader();fr.onerror=no;fr.onload=function(){var im=new Image();im.onerror=no;im.onload=function(){var m=220,k=Math.min(1,m/Math.min(im.width,im.height)),w=Math.round(im.width*k),h=Math.round(im.height*k),s=Math.min(w,h),c=document.createElement("canvas");c.width=c.height=s;c.getContext("2d").drawImage(im,(w-s)/2/k*0+0,0,im.width,im.height,-(w-s)/2,-(h-s)/2,w,h);ok(c.toDataURL("image/jpeg",0.7))};im.src=fr.result};fr.readAsDataURL(file)})}
+document.addEventListener("change",function(e){var t=e.target;if(!t||!t.getAttribute||!t.getAttribute("data-ph")||!t.files||!t.files[0])return;shrinkP(t.files[0]).then(function(u){return api("POST","/api/photo",{img:u})}).then(function(j){NT.photo=j.url+"&t="+Date.now();NT.at=0;toast("फोटो सेव हो गई");loadNotes()}).catch(function(){toast("फोटो भेज नहीं पाए, दोबारा कोशिश करें")})});
+function drvNotice(){loadNotes();try{if(NT.list.length)localStorage.setItem("rw-seen",String(NT.list[0].id))}catch(e){}
+ return backBar('सूचनाएँ')+(NT.list.length?NT.list.map(function(x){return '<div class="card"><b>📢 '+esc(x.title)+'</b>'+(x.body?'<div class="sub" style="margin-top:4px">'+esc(x.body)+'</div>':'')+'<div class="sub">'+new Date(x.t).toLocaleDateString("hi-IN")+'</div></div>'}).join(""):'<div class="empty card">अभी कोई नई सूचना नहीं है।</div>')}
+function drvComp(tab){var sg=tab==="sug";
+ return backBar(sg?'सुझाव केंद्र':'शिकायत केंद्र')+'<div class="card"><label class="f">'+(sg?'आपका सुझाव':'शिकायत का प्रकार')+(sg?'':'<select class="in" id="cptype"><option>बुकिंग की समस्या</option><option>ग्राहक की शिकायत</option><option>पेमेंट / कमाई</option><option>ऐप की समस्या</option><option>अन्य</option></select>')+'</label><label class="f">'+(sg?'यहाँ लिखें':'अपनी शिकायत यहाँ लिखें')+'<textarea class="in" id="cptxt" rows="5" maxlength="600" placeholder="'+(sg?'ऐप में क्या नया जुड़ना चाहिए?':'क्या दिक्कत आई?')+'"></textarea></label><button class="btn" data-act="cpsend" data-v="'+tab+'">'+(sg?'सुझाव भेजें':'शिकायत दर्ज करें')+'</button><p class="note">आपकी बात सीधे RATHWAY टीम तक पहुँचेगी।</p></div>'}
+function drvHelp(){loadNotes();var sp=(NT.support||"").replace(/\D/g,"").slice(-10);
+ var faq=[["बुकिंग कैसे मिलेगी?","होम पर ONLINE करें और ऐप खुला रखें। आपकी गाड़ी की नई बुकिंग आते ही सूचना आएगी।"],["कमाई कैसे दिखती है?","कमाई टैब में आज, 7 दिन और कुल कमाई दिखती है। हर बुकिंग पर प्लेटफॉर्म शुल्क कटता है।"],["मैप पर गाड़ी क्यों नहीं दिख रही?","फ़ोन में लोकेशन चालू रखें और ऐप खुला रखें।"],["ग्राहक से संपर्क कैसे करें?","बुकिंग स्वीकार करने के बाद कॉल और WhatsApp बटन दिखते हैं।"]];
+ return backBar('मदद और सहायता')+(sp?'<a class="card row sp" style="text-decoration:none;color:inherit" href="tel:+91'+sp+'"><div><b>📞 Customer Care</b><div class="sub">+91 '+sp+'</div></div><b>›</b></a><a class="card row sp" style="text-decoration:none;color:inherit" target="_blank" rel="noopener" href="https://wa.me/91'+sp+'"><div><b>💬 WhatsApp Support</b><div class="sub">WhatsApp पर चैट करें</div></div><b>›</b></a>':'<div class="card"><b>📞 सहायता नंबर जल्द</b><div class="sub">तब तक शिकायत केंद्र में अपनी बात लिखें।</div></div>')+
+ '<button class="btn alt" style="width:100%;margin-bottom:10px" data-act="tab" data-v="comp">📝 शिकायत दर्ज करें</button><div class="h2">अक्सर पूछे जाने वाले प्रश्न</div>'+faq.map(function(f){return '<details class="card"><summary><b>'+f[0]+'</b></summary><div class="sub" style="margin-top:6px">'+f[1]+'</div></details>'}).join("")}
+var REMT=[["rc","गाड़ी की RC / फिटनेस"],["ins","इंश्योरेंस"],["lic","ड्राइविंग लाइसेंस"],["puc","प्रदूषण (PUC)"]];
+function remGet(){try{return JSON.parse(localStorage.getItem("rw-rem")||"{}")}catch(e){return {}}}
+function drvRem(){var R=remGet(),now=new Date();now.setHours(0,0,0,0);
+ return backBar('रिमाइंडर')+'<p class="note">कागज़ की आखिरी तारीख डालें, ऐप याद दिलाएगा। यह जानकारी सिर्फ़ आपके फ़ोन में रहती है।</p>'+REMT.map(function(t){var v=R[t[0]]||"",dl=v?Math.round((new Date(v)-now)/864e5):null;
+  return '<div class="card"><b>'+t[1]+'</b><input class="in" type="date" id="rm-'+t[0]+'" value="'+v+'" style="margin-top:6px">'+(dl===null?'':'<div style="margin-top:6px;font-weight:700;color:'+(dl<0?'#b91c1c':dl<=30?'#d97706':'#16a34a')+'">'+(dl<0?'⚠ '+(-dl)+' दिन पहले खत्म':dl<=30?'⏰ '+dl+' दिन बचे':'✔ '+dl+' दिन बचे')+'</div>')+'</div>'}).join("")+'<button class="btn" data-act="remsave">सेव करें</button>'}
 function drvHome(){
+ loadNotes();
+ var d=S.drv,v=veh(d.veh),d0=new Date();d0.setHours(0,0,0,0);var t0=d0.getTime();
+ var mineB=S.bookings.filter(function(b){return b.drvMe}),dn=mineB.filter(function(b){return b.status==="done"});
+ var td=dn.filter(function(b){return (b.at||0)>=t0}),te=td.reduce(function(a,b){return a+Math.round(b.fare*(1-FEE))},0);
+ var rt=dn.filter(function(b){return b.rating>0}),rv=rt.length?(rt.reduce(function(a,b){return a+b.rating},0)/rt.length).toFixed(1):"—";
+ var active=S.bookings.filter(function(b){return isMyTrip(b)&&(b.status==="accepted"||b.status==="ontheway")})[0];
+ var nreq=S.bookings.filter(function(b){return b.status==="search"&&b.veh===d.veh&&!S.hidden[b.id]}).length,un=unseen();
+ var tl=function(act,v2,ic,t,bd){return '<button data-act="'+act+'" data-v="'+v2+'" style="position:relative"><span>'+ic+'</span>'+t+(bd?'<i style="position:absolute;top:6px;right:10px;background:#ef4444;color:#fff;border-radius:99px;font-style:normal;font-size:12px;padding:1px 7px">'+bd+'</i>':'')+'</button>'};
+ return (d.docs?'':docsCard())+'<div class="phd"><div class="row" style="gap:14px;align-items:center">'+phAv(NT.photo,(d.name||"D").trim().charAt(0).toUpperCase(),74)+'<div style="flex:1;min-width:0"><b style="font-size:20px">'+esc(d.name)+(NT.verified?' <span style="background:#2563eb;border-radius:50%;font-size:12px;padding:1px 5px">✔</span>':'')+'</b><div style="opacity:.9">+91 '+esc((S.user.phone||"").slice(-10))+'</div><div style="opacity:.9;font-size:14px">'+v.n+' · '+esc(d.num||"")+'</div></div></div><div class="row sp" style="margin-top:10px">'+(NT.verified?'<span class="vchip">Verified Driver ✔</span>':'<span class="vchip" style="background:#fee2e2;color:#b91c1c">मंज़ूरी बाकी</span>')+phBtn()+'</div></div>'+
+ '<div class="ec"><div class="row sp"><div><small>आज की कमाई</small><b>'+inr(te)+'</b></div><button class="sw'+(d.online?' on':'')+'" data-act="online">'+(d.online?'ONLINE':'OFFLINE')+'</button></div></div>'+
+ '<div class="t3"><div><span>🚚</span><b>'+mineB.filter(function(b){return (b.at||0)>=t0}).length+'</b><small>आज की बुकिंग</small></div><div><span>✅</span><b>'+dn.length+'</b><small>पूरी यात्राएँ</small></div><div><span>⭐</span><b>'+rv+'</b><small>रेटिंग</small></div></div>'+
+ (active?'<button class="btn ok" style="width:100%;margin-bottom:12px" data-act="tab" data-v="req">🧭 चालू यात्रा देखें</button>':'')+
+ '<div class="t6">'+tl("tab","req","📋","नई बुकिंग",nreq||"")+tl("tab","notice","🔔","सूचनाएँ",un||"")+tl("tab","comp","💬","शिकायत","")+tl("tab","help","🎧","मदद और सहायता","")+tl("em","","🆘","आपातकालीन सहायता","")+tl("tab","sug","💡","सुझाव केंद्र","")+tl("tab","rem","⏰","रिमाइंडर","")+tl("tab","earn","👛","मेरी कमाई","")+'</div>'+
+ '<div class="card row sp"><b>● आपकी उपलब्धता</b><span class="pill '+(d.online?'p-acc':'p-x')+'">'+(d.online?'ONLINE':'OFFLINE')+'</span></div>'}
+function drvReqs(){
  var d=S.drv,v=veh(d.veh);
  var active=S.bookings.filter(function(b){return isMyTrip(b)&&(b.status==="accepted"||b.status==="ontheway")})[0];
- var out=(d.docs?'':docsCard())+'<div class="card"><div class="row sp"><div><b>'+esc(d.name)+'</b><div class="sub">'+v.n+' · '+esc(d.num||"नंबर नहीं")+'</div></div>'+
- '<div class="row"><span class="pill '+(d.online?'p-acc':'p-x')+'">'+(d.online?'Online':'Offline')+'</span><button class="tog" role="switch" aria-checked="'+d.online+'" aria-label="Online या Offline" data-act="online"></button></div></div></div>';
+ var out='<div class="h2" style="margin-top:0">बुकिंग</div>';
  if(active){
   var next=active.status==="accepted"?['go','ग्राहक के पास पहुँचा, सफ़र शुरू करें']:['end','सफ़र पूरा हुआ'];
-  out+='<div class="h2">चालू बुकिंग</div>'+bookingCard(active,true).head+'<button class="btn '+(next[0]==="end"?'ok':'')+'" data-act="'+next[0]+'" data-id="'+active.id+'">'+next[1]+'</button></div>';
+  var nl=active.status==="accepted"?active.fromLL:active.toLL;out+='<div class="h2">चालू बुकिंग</div>'+(nl?'<a class="btn" style="background:#0f9d58;text-decoration:none;display:flex;align-items:center;justify-content:center;margin-bottom:10px" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+nl+'&travelmode=driving">🧭 '+(active.status==="accepted"?'ग्राहक तक रास्ता दिखाओ':'मंज़िल तक रास्ता दिखाओ')+'</a>':'')+bookingCard(active,true).head+'<button class="btn '+(next[0]==="end"?'ok':'')+'" data-act="'+next[0]+'" data-id="'+active.id+'">'+next[1]+'</button></div>';
   return out}
- out+='<div class="row sp"><div class="h2">सभी अनुरोध</div><button class="btn alt" style="min-height:40px;padding:8px 12px;font-size:14px" data-act="demoreq">डेमो अनुरोध भेजें</button></div>';
- if(!d.online)return out+'<div class="empty card">आप Offline हैं। बुकिंग पाने के लिए ऊपर स्विच Online करें।</div>';
+  out+='<div class="h2">नए अनुरोध</div>';
+ if(!d.online)return out+'<div class="empty card">आप Offline हैं। बुकिंग पाने के लिए होम पर Go Online करें।</div>';
  var reqs=S.bookings.filter(function(b){return b.status==="search"&&b.veh===d.veh&&!S.hidden[b.id]});
  if(!reqs.length)return out+'<div class="empty card">अभी कोई '+v.n+' बुकिंग नहीं है। नई बुकिंग आते ही यहाँ दिखेगी।</div>';
  return out+reqs.map(function(b){return bookingCard(b,true).head+(b.counter?'<p class="note">आपका भाव '+inr(b.counter)+' भेजा गया</p>':'<div class="row" style="margin-bottom:8px"><input class="in" id="ci'+b.id+'" type="number" inputmode="numeric" placeholder="आपका भाव ₹" style="flex:2"><button class="btn alt" style="flex:1" data-act="counter" data-id="'+b.id+'">भाव भेजें</button></div>')+'<div class="row"><button class="btn alt" style="flex:1" data-act="reject" data-id="'+b.id+'">अस्वीकार</button><button class="btn" style="flex:2" data-act="accept" data-id="'+b.id+'">स्वीकार करें</button></div></div>'}).join("")}
 
 function drvEarn(){
  var done=S.bookings.filter(function(b){return isMyTrip(b)&&b.status==="done"}).sort(function(a,b){return b.id-a.id});
- var tot=done.reduce(function(s,b){return s+Math.round(b.fare*(1-FEE))},0),fee=done.reduce(function(s,b){return s+b.fare-Math.round(b.fare*(1-FEE))},0);
- return '<div class="row"><div class="stat"><strong>'+inr(tot)+'</strong><small>कुल कमाई</small></div><div class="stat"><strong>'+done.length+'</strong><small>पूरी बुकिंग</small></div></div>'+
- '<p class="note">हर बुकिंग पर '+Math.round(FEE*100)+'% प्लेटफॉर्म शुल्क कटता है (अब तक '+inr(fee)+').</p>'+
- '<div class="h2">बुकिंग हिस्ट्री</div>'+(done.length?done.map(function(b){return '<div class="card"><div class="row sp"><b>'+esc(b.from)+' → '+esc(b.to)+'</b><b>'+inr(Math.round(b.fare*(1-FEE)))+'</b></div><div class="sub">#'+b.id+' · '+veh(b.veh).n+' · '+esc(b.cust[0])+'</div></div>'}).join(""):'<div class="empty card">अभी कोई पूरी हुई बुकिंग नहीं है।</div>')}
+ var net=function(b){return Math.round(b.fare*(1-FEE))};
+ var tot=done.reduce(function(s,b){return s+net(b)},0),fee=done.reduce(function(s,b){return s+b.fare-net(b)},0);
+ var d0=new Date();d0.setHours(0,0,0,0);var days=[],t0=d0.getTime();
+ for(var k=6;k>=0;k--){var s=t0-k*864e5;days.push([new Date(s).getDate(),done.filter(function(b){return (b.at||0)>=s&&(b.at||0)<s+864e5}).reduce(function(a,b){return a+net(b)},0)])}
+ var mx=Math.max.apply(null,days.map(function(x){return x[1]}).concat([1]));
+ return '<div class="ec"><small>अब तक की कुल कमाई</small><b>'+inr(tot)+'</b><small>'+done.length+' पूरी बुकिंग · प्लेटफॉर्म शुल्क '+Math.round(FEE*100)+'% (अब तक '+inr(fee)+')</small></div>'+
+ '<div class="card"><b>पिछले 7 दिन की कमाई</b><div class="bars">'+days.map(function(x){return '<div>'+(x[1]?'<span>'+x[1]+'</span>':'')+'<i style="height:'+Math.max(4,Math.round(x[1]/mx*80))+'px"></i>'+x[0]+'</div>'}).join("")+'</div></div>'+
+ '<div class="h2">हाल की यात्राएँ</div>'+(done.length?done.slice(0,15).map(function(b){return '<div class="card tr"><em>✔</em><div style="flex:1;min-width:0"><b>'+esc(b.from)+' → '+esc(b.to)+'</b><div class="sub">#'+b.id+' · '+veh(b.veh).n+' · '+(b.pay==="cash"?'Cash':'Online')+'</div></div><b>'+inr(net(b))+'</b></div>'}).join(""):'<div class="empty card">अभी कोई पूरी हुई बुकिंग नहीं है।</div>')}
 
-function render(){if(DAPP)S.role="driver";
+function render(){S.role=DAPP?"driver":"customer";document.body.classList.toggle("dapp",DAPP);document.documentElement.setAttribute("data-theme","light");
  var a=document.getElementById("app"),h='';if(!LIVE){a.innerHTML='<div style="padding:48px 20px;text-align:center"><div style="font-size:24px;font-weight:700;color:#0b1f4b">RATHWAY</div><p style="margin:16px 0">'+(window.RWFAIL?'सर्वर से जुड़ नहीं पाए। इंटरनेट जाँचकर दोबारा कोशिश करें।</p><button class="btn" onclick="location.reload()">दोबारा कोशिश करें</button>':'सर्वर चालू हो रहा है, कृपया कुछ सेकंड रुकें…</p>')+'</div>';return}
  if(!S.user){a.innerHTML=h+(S.screen==="login"?loginView():welcomeView())+(S.toast?'<div class="toast" role="status">'+esc(S.toast)+'</div>':'');return bind()}
  h+=header()+'<main>';
@@ -448,10 +570,10 @@ function render(){if(DAPP)S.role="driver";
   if(["home","find","book","my","wallet","acct"].indexOf(S.tab)<0)S.tab="home";
   h+=(S.tab==="home"?homeView():S.tab==="find"?findView():S.tab==="book"?bookView():S.tab==="my"?'<div class="h2">मेरी बुकिंग</div>'+myBookings():S.tab==="wallet"?walletView():acctView())+'</main>'+nav([["home","होम"],["my","मेरी बुकिंग"],["wallet","वॉलेट"],["acct","प्रोफ़ाइल"]]);
  }else{
-  if(["home","earn","acct"].indexOf(S.tab)<0)S.tab="home";
+  if(["home","req","earn","acct","notice","comp","sug","help","rem"].indexOf(S.tab)<0)S.tab="home";
   if(S.user.guest)h+=gate()+'</main>';
   else if(!S.drv.reg)h+=drvReg()+'</main>';
-  else h+=(S.tab==="home"?drvHome():S.tab==="earn"?drvEarn():acctView())+'</main>'+nav([["home","होम"],["earn","कमाई"],["acct","प्रोफ़ाइल"]]);
+  else h+=(S.tab==="home"?drvHome():S.tab==="req"?drvReqs():S.tab==="earn"?drvEarn():S.tab==="notice"?drvNotice():(S.tab==="comp"||S.tab==="sug")?drvComp(S.tab):S.tab==="help"?drvHelp():S.tab==="rem"?drvRem():acctView())+'</main>'+nav([["home","🏠 होम"],["req","📋 बुकिंग"],["earn","👛 कमाई"],["acct","👤 प्रोफ़ाइल"]]);
  }
  if(S.toast)h+='<div class="toast" role="status">'+esc(S.toast)+'</div>';
  var y=S.keepY?window.scrollY:0;S.keepY=true;a.innerHTML=h;bind();window.scrollTo(0,y)}
@@ -525,7 +647,7 @@ var WL=null,LIVE=false,TOKEN="",LASTH="",POS=null,GPS=0;
 try{TOKEN=localStorage.getItem("rathway-token")||""}catch(e){}
 function api(m,p,b){return fetch(p,{method:m,headers:{"Content-Type":"application/json",Authorization:"Bearer "+TOKEN},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().then(function(j){if(!r.ok){var er=new Error(j.error||"गड़बड़ी");er.code=r.status;throw er}return j})})}
 function fail(e){if(e.code===401){TOKEN="";try{localStorage.removeItem("rathway-token")}catch(x){}S.user=null;S.screen="welcome";S.bookings=[];render();return}toast(e.message||"नेटवर्क में दिक्कत")}
-function toLocal(x,me,req){var mine=!req&&x.cust===me;return{id:x.id,mine:mine,drvMe:!!(x.driver&&x.driver.phone===me&&!mine),from:x.from,to:x.to,veh:x.veh,km:x.km,hrs:2,fare:x.fare,pay:x.pay,status:x.status,offer:x.offer,counter:x.counter,rating:x.rating,what:x.what,note:x.note,date:x.date,slot:x.slot,helper:x.helper,track:x.track,fromLL:x.fromLL,toLL:x.toLL,paid:x.paid,driver:x.driver?[x.driver.name,x.driver.num,x.driver.phone]:null,cust:mine?["आप",me]:[req?x.customer:(x.custName||"ग्राहक"),req?x.phone:x.cust]}}
+function toLocal(x,me,req){var mine=!req&&x.cust===me;return{id:x.id,at:x.at,mine:mine,drvMe:!!(x.driver&&x.driver.phone===me&&!mine),from:x.from,to:x.to,veh:x.veh,km:x.km,hrs:2,fare:x.fare,pay:x.pay,status:x.status,offer:x.offer,counter:x.counter,rating:x.rating,what:x.what,note:x.note,date:x.date,slot:x.slot,helper:x.helper,track:x.track,fromLL:x.fromLL,toLL:x.toLL,paid:x.paid,cph:x.cph||'',dph:x.dph||'',driver:x.driver?[x.driver.name,x.driver.num,x.driver.phone]:null,cust:mine?["आप",me]:[req?x.customer:(x.custName||"ग्राहक"),req?x.phone:x.cust]}}
 function sync(){if(!LIVE||!TOKEN||!S.user||S.user.guest)return;var jobs=[api("GET","/api/bookings/mine")];if(S.drv&&S.drv.reg&&S.drv.online)jobs.push(api("GET","/api/driver/requests"));
  Promise.all(jobs).then(function(r){var me=S.user.phone,l=r[0].map(function(x){return toLocal(x,me,false)});try{if(window.ringCheck)window.ringCheck(r[1]||[])}catch(e){}(r[1]||[]).forEach(function(x){if(!l.some(function(y){return y.id===x.id}))l.push(toLocal(x,me,true))});
   var h=JSON.stringify(l);if(h===LASTH)return;var ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;LASTH=h;S.bookings=l;render()}).catch(fail)}
@@ -567,12 +689,15 @@ function liveAct(a,b,v){var L=S.login;
   api("POST","/api/otp/send",{phone:L.phone}).then(function(j){L.step=2;L.otp="";L.dev=j.devOtp||"";render()}).catch(fail);return true}
  if(a==="login"){if(!/^\d{4}$/.test(L.otp||"")){toast("4 अंकों का OTP डालें");return true}
   api("POST","/api/otp/verify",{phone:L.phone,otp:L.otp,name:L.mode==="register"?(L.name||"").trim():""}).then(function(j){TOKEN=j.token;try{localStorage.setItem("rathway-token",TOKEN)}catch(x){}
-   var u=j.user;S.user={phone:u.phone,name:u.name||""};S.tab="home";S.role=(L.mode==="register"&&L.role==="driver")?"driver":"customer";
-   if(u.driver)S.drv={reg:true,name:u.driver.name,veh:u.driver.veh,num:u.driver.num,online:!!u.driver.online,docs:!!u.driver.docs};else if(S.user.name&&S.role==="driver")S.reg.name=S.user.name;
-   S.bookings=[];LASTH="";save();toast("लॉगिन हो गया");sync()}).catch(fail);return true}
+   var u=j.user;S.user={phone:u.phone,name:u.name||""};S.tab="home";S.role=DAPP?"driver":"customer";
+   if(u.driver)S.drv={reg:true,name:u.driver.name,veh:u.driver.veh,num:u.driver.num,online:!!u.driver.online,docs:!!u.driver.docs,approved:!!u.driver.approved};else if(S.user.name&&S.role==="driver")S.reg.name=S.user.name;
+   S.bookings=[];LASTH="";save();if(u.driver&&!DAPP){location.href="/driver";return}toast("लॉगिन हो गया");sync()}).catch(fail);return true}
  if(a==="register"){var r=S.reg;if(r.name.trim().length<2){toast("अपना नाम डालें");return true}if(r.num.trim().length<6){toast("गाड़ी नंबर डालें");return true}
   api("POST","/api/driver/register",{name:r.name.trim(),veh:r.veh,num:r.num.trim()}).then(function(){S.drv={reg:true,name:r.name.trim(),veh:r.veh,num:r.num.trim().toUpperCase(),online:false};S.tab="home";save();render();toast("रजिस्ट्रेशन हो गया। अब दस्तावेज़ अपलोड करें")}).catch(fail);return true}
  if(a==="docsup")return uploadDocs();
+ if(a==="em"){location.href="tel:112";return true}
+ if(a==="cpsend"){var tx=(document.getElementById("cptxt")||{}).value||"",ty=(document.getElementById("cptype")||{}).value||(v==="sug"?"सुझाव":"शिकायत");if(tx.trim().length<3){toast("अपनी बात लिखें");return true}api("POST","/api/complaint",{type:ty,text:tx}).then(function(){S.tab="home";toast("आपकी बात टीम तक पहुँच गई, धन्यवाद");render()}).catch(fail);return true}
+ if(a==="remsave"){var R2={};REMT.forEach(function(t){var e=document.getElementById("rm-"+t[0]);if(e&&e.value)R2[t[0]]=e.value});try{localStorage.setItem("rw-rem",JSON.stringify(R2))}catch(x){}toast("रिमाइंडर सेव हो गया");render();return true}
  if(a==="online"){setOnline(!S.drv.online).then(function(){save();render();sync()}).catch(fail);return true}
  if(a==="book"&&!S.user.guest){var dist=km(S.d.from,S.d.to),vv=veh(S.d.veh),hp=S.d.helper&&!vv.pax,base=fare(S.d.veh,dist,S.d.hrs),sh=!!(S.d.share&&vv.pax>=7);
   if(S.d.offer>0&&S.d.offer<Math.round(base*.6)){toast("भाव बहुत कम है, कृपया बढ़ाएँ");return true}
@@ -619,9 +744,13 @@ function trk(el){
   if(j.fromLL){if(!el._mk.p)el._mk.p=L.marker(j.fromLL,{icon:ic("\uD83D\uDCCD","pin"),interactive:false}).addTo(m);pts.push(j.fromLL)}
   if(j.toLL){if(!el._mk.f)el._mk.f=L.marker(j.toLL,{icon:ic("\uD83C\uDFC1","flag"),interactive:false}).addTo(m);pts.push(j.toLL)}
   if(j.loc){var dp=[j.loc.lat,j.loc.lng];if(!el._mk.d)el._mk.d=L.marker(dp,{icon:ic(EMO[j.veh]||"\uD83D\uDE9A"),interactive:false,zIndexOffset:1000}).addTo(m);glide(el._mk.d,dp);pts.push(dp);
-   var tgt=j.status==="ontheway"?j.toLL:j.fromLL,dn=(j.driver&&j.driver.name)||"ड्राइवर";
-   if(tgt){var k=km(dp[0],dp[1],tgt[0],tgt[1]),mi=Math.max(1,Math.round(k/28*60));if(el._ln)m.removeLayer(el._ln);el._ln=L.polyline([dp,tgt],{color:"#0B1F4B",weight:4,dashArray:"8 8"}).addTo(m);
-    if(cap)cap.textContent=j.status==="ontheway"?("\uD83D\uDE9A सफ़र जारी · मंज़िल तक "+k.toFixed(1)+" km · लगभग "+mi+" मिनट"):("\uD83D\uDE9A "+dn+" "+k.toFixed(1)+" km दूर · लगभग "+mi+" मिनट में पहुँचेंगे")}
+   var on=j.status==="ontheway",tgt=on?j.toLL:j.fromLL,dn=(j.driver&&j.driver.name)||"ड्राइवर";
+   if(el._ln){m.removeLayer(el._ln);el._ln=null}if(el._tr){m.removeLayer(el._tr);el._tr=null}
+   if(tgt){var k=km(dp[0],dp[1],tgt[0],tgt[1]),mi=Math.max(1,Math.round(k/28*60));el._ln=L.polyline([dp,tgt],{color:"#0B1F4B",weight:4,dashArray:"8 8"}).addTo(m);
+    if(on){var st=j.start||(j.loc.trail&&j.loc.trail[0])||j.fromLL,tr=[st].concat(j.loc.trail||[]).concat([dp]),done=0;for(var q=1;q<tr.length;q++)done+=km(tr[q-1][0],tr[q-1][1],tr[q][0],tr[q][1]);
+     el._tr=L.polyline(tr,{color:"#2563EB",weight:5}).addTo(m);if(st&&!el._mk.s)el._mk.s=L.marker(st,{icon:ic("\u25B6\uFE0F","pin"),interactive:false}).addTo(m);
+     if(cap)cap.textContent="\uD83D\uDE9A सफ़र जारी · "+done.toFixed(1)+" km तय · "+k.toFixed(1)+" km बाकी · लगभग "+mi+" मिनट"}
+    else if(cap)cap.textContent="\uD83D\uDE9A "+dn+" "+k.toFixed(1)+" km दूर · लगभग "+mi+" मिनट में पहुँचेंगे"}
    else if(cap)cap.textContent="\uD83D\uDE9A "+dn+" की लाइव लोकेशन"}
   else if(cap)cap.textContent="ड्राइवर की लोकेशन आने का इंतज़ार…";
   if(pts.length&&(!el._fit||(j.loc&&!el._fit2))){el._fit=1;if(j.loc)el._fit2=1;if(pts.length>1)m.fitBounds(pts,{padding:[50,50],maxZoom:16});else m.setView(pts[0],15)}
