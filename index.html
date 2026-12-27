@@ -754,7 +754,11 @@ function trk(el){
   if(j.loc){var dp=[j.loc.lat,j.loc.lng];if(!el._mk.d)el._mk.d=L.marker(dp,{icon:ic(EMO[j.veh]||"\uD83D\uDE9A"),interactive:false,zIndexOffset:1000}).addTo(m);glide(el._mk.d,dp);pts.push(dp);
    var on=j.status==="ontheway",tgt=on?j.toLL:j.fromLL,dn=(j.driver&&j.driver.name)||"ड्राइवर";
    if(el._ln){m.removeLayer(el._ln);el._ln=null}if(el._tr){m.removeLayer(el._tr);el._tr=null}
-   if(tgt){var k=km(dp[0],dp[1],tgt[0],tgt[1]),mi=Math.max(1,Math.round(k/28*60));el._ln=L.polyline([dp,tgt],{color:"#0B1F4B",weight:4,dashArray:"8 8"}).addTo(m);
+   if(tgt){var k=km(dp[0],dp[1],tgt[0],tgt[1]),mi=Math.max(1,Math.round(k/28*60)),rk=el._rk||{};
+     if(!rk.g||rk.g!==tgt.join()||Date.now()-rk.t>20000||km(rk.p[0],rk.p[1],dp[0],dp[1])>.15){var nr={t:Date.now(),p:dp,g:tgt.join(),line:(rk.g===tgt.join()?rk.line:null),km:rk.km,min:rk.min};el._rk=nr;rk=nr;
+      fetch("https://router.project-osrm.org/route/v1/driving/"+dp[1]+","+dp[0]+";"+tgt[1]+","+tgt[0]+"?overview=full&geometries=geojson").then(function(r){return r.json()}).then(function(o){var R=o&&o.routes&&o.routes[0];if(!R)return;nr.line=R.geometry.coordinates.map(function(c){return[c[1],c[0]]});nr.km=R.distance/1000;nr.min=Math.max(1,Math.round(R.duration/60))}).catch(function(){})}
+     if(rk.line&&rk.line.length>1){k=rk.km;mi=rk.min;el._ln=L.polyline(rk.line,{color:"#0B1F4B",weight:6,opacity:.9}).addTo(m)}
+     else el._ln=L.polyline([dp,tgt],{color:"#0B1F4B",weight:4,dashArray:"8 8"}).addTo(m);
     if(on){var st=j.start||(j.loc.trail&&j.loc.trail[0])||j.fromLL,tr=[st].concat(j.loc.trail||[]).concat([dp]),done=0;for(var q=1;q<tr.length;q++)done+=km(tr[q-1][0],tr[q-1][1],tr[q][0],tr[q][1]);
      el._tr=L.polyline(tr,{color:"#2563EB",weight:5}).addTo(m);if(st&&!el._mk.s)el._mk.s=L.marker(st,{icon:ic("\u25B6\uFE0F","pin"),interactive:false}).addTo(m);
      if(cap)cap.textContent="\uD83D\uDE9A सफ़र जारी · "+done.toFixed(1)+" km तय · "+k.toFixed(1)+" km बाकी · लगभग "+mi+" मिनट"}
