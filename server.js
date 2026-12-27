@@ -125,7 +125,7 @@ function assign(b,d){b.driver=d;b.status='accepted';b.counter=0;b.counterDrv=nul
  const link=`${BASE}/t/${b.tt}`,txt=`RATHWAY बुकिंग #${b.id}: ${b.from} से ${b.to}. ड्राइवर ${d.name} (${d.num}, ${d.phone}). लाइव ट्रैकिंग: ${link}`;
  pushTo(b.cust,{title:'✅ ड्राइवर मिल गया',body:`${d.name} (${d.num}) आ रहे हैं`,tag:'bk-'+b.id,url:'/'});notify(b.cust,txt);notify(d.phone,`नई बुकिंग #${b.id}: ${b.from} से ${b.to}, ग्राहक ${b.cust}. ट्रैकिंग: ${link}`)}
 route('POST',/^\/api\/bookings\/(\d+)\/accept$/,async(q,r,me,_b,_u,m)=>{const d=db.users[me].driver,b=db.bookings.find(x=>x.id===+m[1]);
- if(!d||!b)return send(r,404,{error:'नहीं मिला'});if(!d.approved)return send(r,403,{error:'पहले रजिस्ट्रेशन की मंज़ूरी चाहिए'});if(b.cust===me)return send(r,409,{error:'अपनी बुकिंग खुद स्वीकार नहीं कर सकते'});if(b.status!=='search'||b.veh!==d.veh)return send(r,409,{error:'यह बुकिंग अब उपलब्ध नहीं'});
+ if(!d)return send(r,404,{error:'ड्राइवर प्रोफ़ाइल नहीं मिली'});if(!b){console.log('accept: booking नहीं मिली',m[1],'कुल बुकिंग',db.bookings.length);return send(r,404,{error:'बुकिंग #'+m[1]+' सर्वर पर नहीं मिली, पेज रीफ़्रेश करें'})}if(!d.approved)return send(r,403,{error:'पहले रजिस्ट्रेशन की मंज़ूरी चाहिए'});if(b.cust===me)return send(r,409,{error:'अपनी बुकिंग खुद स्वीकार नहीं कर सकते'});if(b.status!=='search'||b.veh!==d.veh)return send(r,409,{error:'यह बुकिंग अब उपलब्ध नहीं'});
  assign(b,{name:d.name,num:d.num,phone:me});send(r,200,pub(b))});
 route('POST',/^\/api\/bookings\/(\d+)\/counter$/,async(q,r,me,bd,_u,m)=>{const d=db.users[me].driver,b=db.bookings.find(x=>x.id===+m[1]);
  if(!d||!d.approved||!b||b.status!=='search'||b.veh!==d.veh)return send(r,409,{error:'अभी भाव नहीं भेज सकते'});if(!isNum(bd.price,200000))return send(r,400,{error:'सही भाव लिखें'});
@@ -195,7 +195,7 @@ const server=http.createServer(async(req,res)=>{
   if(!rate('ip'+req.socket.remoteAddress,300,6e4))return send(res,429,{error:'बहुत ज़्यादा अनुरोध'});
   if(u.pathname==='/api/driver/docs')req.maxBody=1.6e6;
   const body=req.method==='POST'?await readBody(req):{};return await fn(req,res,me,body,u,mm)}
-  send(res,404,{error:'नहीं मिला'})}catch(e){console.error(e);send(res,400,{error:'गलत अनुरोध'})}});
+  send(res,404,{error:'रास्ता नहीं मिला: '+u.pathname})}catch(e){console.error(e);send(res,400,{error:'गलत अनुरोध'})}});
 if(require.main===module&&SECRET==='dev-secret-change-me'&&!DEV){console.error('SECRET बदलना ज़रूरी है (या टेस्ट के लिए DEV_OTP=1)');process.exit(1)}
 if(require.main===module)initDb().then(()=>{initPush();return server.listen(PORT,()=>console.log('RATHWAY backend चालू: '+BASE))}).catch(e=>{console.error('डेटाबेस नहीं जुड़ा:',e.message);process.exit(1)});
 module.exports=server;
