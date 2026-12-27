@@ -61,9 +61,12 @@ function pushTo(phone,payload){
  if(!webpush||!PUSHKEYS)return;const u=db.users[phone];if(!u||!Array.isArray(u.push)||!u.push.length)return;
  u.push.slice().forEach(sub=>{webpush.sendNotification(sub,JSON.stringify(payload),{TTL:3600,urgency:'high'}).catch(e=>{
   if(e.statusCode===404||e.statusCode===410){u.push=u.push.filter(x=>x.endpoint!==sub.endpoint);save()}else console.error('push',e.statusCode||e.message)})})}
+const RADIUS=+process.env.RADIUS_KM||0;
+const away=(d,bk)=>{if(!d||d.lat==null||!bk.fromLL)return null;const x=Math.PI/180,h=Math.sin((bk.fromLL[0]-d.lat)*x/2)**2+Math.cos(d.lat*x)*Math.cos(bk.fromLL[0]*x)*Math.sin((bk.fromLL[1]-d.lng)*x/2)**2;return Math.round(12742*Math.asin(Math.sqrt(h))*10)/10};
+const near=(d,bk)=>{if(!RADIUS)return true;const a=away(d,bk);return a===null||a<=RADIUS};
 function pushNewBooking(bk){
  Object.keys(db.users).forEach(ph=>{const d=db.users[ph].driver;
-  if(d&&d.online&&d.approved&&d.veh===bk.veh&&ph!==bk.cust)pushTo(ph,{title:'🚚 नई बुकिंग!',body:`${bk.from} से ${bk.to} · ₹${bk.fare}`,tag:'new-'+bk.id,url:'/'})})}
+  if(d&&d.online&&d.approved&&d.veh===bk.veh&&ph!==bk.cust&&near(d,bk))pushTo(ph,{title:'🚚 नई बुकिंग!',body:`${bk.from} से ${bk.to} · ₹${bk.fare}`,tag:'new-'+bk.id,url:'/'})})}
 const send=(res,c,o)=>{res.writeHead(c,{'Content-Type':'application/json','Access-Control-Allow-Origin':CORS,'Access-Control-Allow-Headers':'Content-Type,Authorization','Access-Control-Allow-Methods':'GET,POST,OPTIONS'});res.end(JSON.stringify(o))};
 const readBody=req=>new Promise((ok,no)=>{let d='';req.raw='';req.on('data',c=>{d+=c;req.raw=d;if(d.length>(req.maxBody||1e5)){no(new Error('big'));req.destroy()}});req.on('end',()=>{try{ok(d?JSON.parse(d):{})}catch(e){no(e)}})});
 const otps=new Map(),hits=new Map(),sse=new Map();
@@ -115,7 +118,7 @@ route('POST',/^\/api\/bookings$/,async(q,r,me,b)=>{
  db.bookings.push(bk);save();pushNewBooking(bk);send(r,201,pub(bk))});
 route('GET',/^\/api\/bookings\/mine$/,async(q,r,me)=>send(r,200,db.bookings.filter(x=>x.cust===me||(x.driver&&x.driver.phone===me)).reverse().map(x=>({...pub(x),cust:x.cust,custName:x.custName}))));
 route('GET',/^\/api\/driver\/requests$/,async(q,r,me)=>{const d=db.users[me].driver;if(!d||!d.online||!d.approved)return send(r,200,[]);
- send(r,200,db.bookings.filter(x=>x.status==='search'&&x.veh===d.veh&&x.cust!==me).map(x=>({...pub(x),customer:x.custName||'ग्राहक',phone:x.cust})))});
+ send(r,200,db.bookings.filter(x=>x.status==='search'&&x.veh===d.veh&&x.cust!==me&&near(d,x)).map(x=>({...pub(x),away:away(d,x),customer:x.custName||'ग्राहक',phone:x.cust})).sort((p,q)=>(p.away==null?1e9:p.away)-(q.away==null?1e9:q.away)))});
 const rzp=async(p,body)=>{const r=await fetch('https://api.razorpay.com/v1/'+p,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Basic '+Buffer.from(KEYID+':'+KEYSEC).toString('base64')},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.description||'पेमेंट सेवा में दिक्कत');return j};
 const hmac=(sec,s)=>crypto.createHmac('sha256',sec).update(s).digest('hex'),same=(a,b)=>{a=Buffer.from(String(a));b=Buffer.from(String(b));return a.length===b.length&&crypto.timingSafeEqual(a,b)};
 function markPaid(b,pid){if(b.paid)return;b.paid=true;b.payId=pid;save();if(b.driver)notify(b.driver.phone,`बुकिंग #${b.id}: ग्राहक ने ₹${b.fare} का ऑनलाइन भुगतान कर दिया।`)}
